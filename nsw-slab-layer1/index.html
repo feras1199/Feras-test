@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Layer 1: bare block to ready-to-pour slab</title>
+<meta name="claude:search" content="Interactive 3D model of a hypothetical Western Sydney house site taken from bare block to a slab ready to pour. A step slider walks through approvals, services, set-out, sediment control, earthworks, compaction, drainage, under-slab plumbing, termite management, sand, membrane and reinforcement, with toggleable layers, exploded view, cross-section and an automatic clash and level check. Construction sequence explainer, BIM-style site model.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#131412);--ink:light-dark(#1b1d1f,#ecebe6);--mut:light-dark(#5d6166,#a3a6a0);--line:light-dark(#d9d6cc,#34352f);--pan:light-dark(#ffffff,#1c1d1a);--acc:#f2b705;--clay:#b5652b;--bad:#c62828;--ok:#2e7d32}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(28px,4vw,44px)}
+header{background:#1d1f1c;color:#f3f1ea;padding:14px 18px 12px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between}
+header p{margin:4px 0 0;color:#c9c6bb;font-size:14.5px;max-width:80ch}
+header .rev{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select{font:inherit;font-size:15px;min-height:40px;border-radius:6px;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:6px 12px;cursor:pointer}
+header button{background:#2b2e2a;color:#f3f1ea;border-color:#474a44}
+header button[aria-pressed=true]{background:var(--acc);color:#1b1d1f;border-color:var(--acc);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0;height:calc(100vh - 150px);min-height:520px}
+#viewwrap{position:relative;min-height:0;background:#20231f}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%;height:100%;touch-action:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);font:600 12.5px/1.2 Barlow,sans-serif;color:#fff;background:rgba(20,22,20,.78);padding:2px 6px;border-radius:4px;white-space:nowrap;border-left:3px solid var(--acc)}
+.lab.bad{border-left-color:#ff5252;background:rgba(120,20,20,.85)}
+#hud{position:absolute;left:10px;bottom:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+#hud>*{pointer-events:auto}
+#hud button{background:rgba(30,32,29,.85);color:#eee;border-color:#555;min-height:36px;font-size:14px}
+aside{border-left:1px solid var(--line);background:var(--pan);overflow:auto}
+section.blk{padding:14px 16px;border-bottom:1px solid var(--line)}
+section.blk h2{font-size:22px;margin-bottom:8px}
+label{display:flex;gap:8px;align-items:center;font-size:15px;min-height:30px;cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--clay);height:32px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--clay)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.sw{width:12px;height:12px;border-radius:2px;flex:none}
+#stepbar{background:var(--acc);color:#1b1d1f;padding:12px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+#stepbar b{font-family:"Barlow Condensed";font-size:24px;white-space:nowrap}
+#stepbar input{accent-color:#1b1d1f}
+#stepbar button{background:#1b1d1f;color:#fff;border-color:#1b1d1f}
+#card{padding:14px 16px 16px;border-bottom:1px solid var(--line)}
+#card h3{font-size:26px;margin-bottom:4px}
+#card dl{margin:0}
+#card dt{font-weight:600;font-size:14px;color:var(--mut);margin-top:6px}
+#card dd{margin:0 0 4px;font-size:15.5px}
+.stop{background:light-dark(#fff4cc,#3a3010);border-left:5px solid var(--acc);padding:8px 12px;border-radius:4px}
+#checks{font-size:14px}
+#checks li{margin:3px 0;list-style:none;padding-left:22px;position:relative}
+#checks li::before{position:absolute;left:0;font-weight:700}
+#checks li.ok::before{content:"✓";color:var(--ok)}
+#checks li.no::before{content:"✗";color:var(--bad)}
+#checks li.info::before{content:"i";color:var(--mut)}
+#checks ul{padding:0;margin:6px 0}
+.sum{font-weight:600}
+#secsvg{width:100%;height:260px;display:block;background:light-dark(#fff,#181916);border:1px solid var(--line);border-radius:6px}
+.small{font-size:13.5px;color:var(--mut)}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#ddd;font-size:16px}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}aside{border-left:0}#viewwrap{height:62vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Layer 1: bare block to ready-to-pour</h1>
+    <p>Hypothetical 600 m² Western Sydney lot, 1 m fall, Class M clay, 200 m² brick-veneer house on a stiffened raft. All site data are assumptions. True dimensions in metres, levels as RL.</p>
+  </div>
+  <div class="rev" role="group" aria-label="Design revision">
+    <span>Design:</span>
+    <button id="bR1" aria-pressed="false">R1 first draft</button>
+    <button id="bR2" aria-pressed="true">R2 checked and fixed</button>
+  </div>
+</header>
+<div id="stepbar">
+  <b id="stepno">Step 1 / 15</b>
+  <input id="step" type="range" min="1" max="15" value="15" aria-label="Construction step">
+  <div class="row"><button id="prev" aria-label="Previous step">◀</button><button id="next" aria-label="Next step">▶</button></div>
+</div>
+<main>
+  <div id="viewwrap">
+    <div id="view"></div>
+    <div id="labels"></div>
+    <div id="load">Loading 3D engine…</div>
+    <div id="hud">
+      <button data-cam="iso">Iso</button><button data-cam="plan">Plan</button><button data-cam="front">From street</button><button data-cam="side">Side</button><button id="lbl">Labels: this step</button>
+    </div>
+  </div>
+  <aside>
+    <div id="card"></div>
+    <section class="blk">
+      <h2>Layers</h2>
+      <label><input type="checkbox" id="follow" checked> Follow step (layers appear as built)</label>
+      <div class="lay" id="layers"></div>
+    </section>
+    <section class="blk">
+      <h2>View</h2>
+      <label for="exp">Exploded view</label>
+      <input id="exp" type="range" min="0" max="1" step="0.01" value="0">
+      <label for="ve">Vertical exaggeration <span id="vev">1×</span></label>
+      <input id="ve" type="range" min="1" max="5" step="1" value="1">
+      <div class="row" style="margin-top:6px">
+        <label for="secmode" style="min-height:0">Section</label>
+        <select id="secmode"><option value="off">Off</option><option value="long" selected>Long section (along lot)</option><option value="cross">Cross-section (across lot)</option></select>
+      </div>
+      <input id="secpos" type="range" min="0" max="40" step="0.05" value="12.0" aria-label="Section position">
+      <div class="small" id="secinfo"></div>
+      <label><input type="checkbox" id="clip3d"> Cut the 3D model at the section</label>
+      <svg id="secsvg" role="img" aria-label="Section drawing"></svg>
+      <div class="small">Section drawn at 5× vertical exaggeration; RL labels are true.</div>
+    </section>
+    <section class="blk">
+      <h2>Clash and level check</h2>
+      <div id="checks"></div>
+    </section>
+  </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+{
+/* ================= DESIGN DATA (single source of truth) ================= */
+const SITE={W:15,D:40,nsFront:50.00,fall:0.025,topsoil:0.15,strip:{x0:0.5,x1:14.5,z0:3,z1:29},verge:-4};
+const HOUSE={x0:2.5,z0:6,W:10,L:20};               // slab outer edge = outer face of edge beams
+const X1=HOUSE.x0+HOUSE.W, Z1=HOUSE.z0+HOUSE.L;
+const NS=z=>z<0?49.95+0.01*(z):SITE.nsFront+SITE.fall*z;   // natural surface (z from front boundary)
+const inStrip=(x,z)=>x>=SITE.strip.x0&&x<=SITE.strip.x1&&z>=SITE.strip.z0&&z<=SITE.strip.z1;
+const STRIP=(x,z)=>inStrip(x,z)?NS(z)-SITE.topsoil:NS(z);
+const dOut=(x,z)=>{const dx=Math.max(HOUSE.x0-x,0,x-X1),dz=Math.max(HOUSE.z0-z,0,z-Z1);return Math.hypot(dx,dz)};
+
+/* fixtures (assumed floor plan, wet areas on the left side as seen from the street) */
+const FIX=[
+ {n:'Ensuite shower FW',x:10.2,z:22.6},{n:'Ensuite WC',x:11.4,z:23.5},{n:'Ensuite basin',x:10.0,z:24.2},
+ {n:'Bath shower FW',x:10.0,z:18.1},{n:'Bath',x:11.6,z:17.4},{n:'Bath WC',x:11.5,z:19.3},
+ {n:'Laundry tub',x:11.6,z:13.8},{n:'Laundry FW',x:11.0,z:13.0},{n:'Kitchen sink',x:11.8,z:8.2}];
+
+const REVS={
+ R1:{label:'R1 first draft',FFL:50.60,sand:0.05,rebW:0.16,swale:0.01,
+   drains:[{id:'M',dn:100,g:0.0165,inv0:50.24,pts:[[9.0,24.0],[9.0,2.0],[14.0,2.0],[14.0,0]]}],
+   branchTo:'M',org:{x:14.0,z:3.5,top:50.25}},
+ R2:{label:'R2 checked and fixed',FFL:50.45,sand:0.05,rebW:0.15,
+   drains:[
+    {id:'A',dn:100,g:0.02,inv0:49.92,pts:[[9.8,23.0],[12.55,23.0],[12.95,23.0,49.70],[14.0,23.0]]},
+    {id:'B',dn:100,g:0.02,inv0:49.92,pts:[[9.6,18.6],[12.55,18.6],[12.95,18.6,49.68],[14.0,18.6]]},
+    {id:'C',dn:100,g:0.02,inv0:49.90,pts:[[11.0,13.4],[12.55,13.4],[12.95,13.4,49.62],[14.0,13.4]]},
+    {id:'K',dn:100,g:0.02,inv0:49.88,pts:[[11.8,8.6],[12.55,8.6],[12.95,8.6,49.58],[14.0,8.6]]},
+    {id:'M',dn:100,g:0.018,inv0:49.679,pts:[[14.0,23.0],[14.0,0]]}],
+   swale:0.006,
+   branchTo:'nearest',org:{x:14.0,z:3.5,top:50.10}}
+};
+const CONST={slabT:0.10,D:0.40,beamB:0.30,flare:0.05,rebD:0.02,meshChair:0.05,tmChair:0.05,mesh:{w:2.4,l:6.0,lap:0.225,pitch:0.2},
+ chair:0.8,tmLap:0.5,tmLen:6.0,memLap:0.2,memRoll:4.0,swJunction:{x:14.0,z:-0.0,inv:49.20},sewerMain:{z:-1.5,inv:48.70},
+ fwGrateBelowFFL:0.015,minDrainCover:0.30,beamClear:0.04};
+
+function derive(r){
+ const pad=r.FFL-CONST.slabT-r.sand, base=r.FFL-CONST.D;
+ // beams: {axis, a0,a1, b:[o0,o1] base, t:[o0,o1] top(at slab underside)}
+ const B=[], fl=CONST.flare, bw=CONST.beamB;
+ B.push({id:'Front edge',axis:'x',a0:HOUSE.x0,a1:X1,b:[HOUSE.z0,HOUSE.z0+bw],t:[HOUSE.z0,HOUSE.z0+bw+fl],edge:1});
+ B.push({id:'Rear edge',axis:'x',a0:HOUSE.x0,a1:X1,b:[Z1-bw,Z1],t:[Z1-bw-fl,Z1],edge:1});
+ B.push({id:'Right-side edge (from street)',axis:'z',a0:HOUSE.z0,a1:Z1,b:[HOUSE.x0,HOUSE.x0+bw],t:[HOUSE.x0,HOUSE.x0+bw+fl],edge:1});
+ B.push({id:'Left-side edge (from street)',axis:'z',a0:HOUSE.z0,a1:Z1,b:[X1-bw,X1],t:[X1-bw-fl,X1],edge:1});
+ const nz=Math.ceil((HOUSE.L-bw)/5.0), sz=(HOUSE.L-bw)/nz;    // max 5.0 m c/l (Table 4.2.14c masonry veneer, Class M)
+ for(let k=1;k<nz;k++){const c=HOUSE.z0+bw/2+k*sz;B.push({id:'Internal beam z='+c.toFixed(2),axis:'x',a0:HOUSE.x0+bw,a1:X1-bw,b:[c-bw/2,c+bw/2],t:[c-bw/2-fl,c+bw/2+fl],c})}
+ const nx=Math.ceil((HOUSE.W-bw)/5.0), sx=(HOUSE.W-bw)/nx;
+ for(let k=1;k<nx;k++){const c=HOUSE.x0+bw/2+k*sx;B.push({id:'Internal beam x='+c.toFixed(2),axis:'z',a0:HOUSE.z0+bw,a1:Z1-bw,b:[c-bw/2,c+bw/2],t:[c-bw/2-fl,c+bw/2+fl],c})}
+ // drains with inverts per vertex
+ const drains=r.drains.map(d=>{let inv=d.inv0,s=0;const P=d.pts.map((p,i)=>{if(i){const q=d.pts[i-1];const L=Math.hypot(p[0]-q[0],p[1]-q[1]);s+=L;inv=p[2]!=null?p[2]:inv-L*d.g}return {x:p[0],z:p[1],inv}});return {...d,P,len:s}});
+ const invAt=(d,x,z)=>{let best=null;for(let i=1;i<d.P.length;i++){const a=d.P[i-1],b=d.P[i];const vx=b.x-a.x,vz=b.z-a.z,L2=vx*vx+vz*vz;let t=((x-a.x)*vx+(z-a.z)*vz)/L2;t=Math.max(0,Math.min(1,t));const px=a.x+t*vx,pz=a.z+t*vz,dd=Math.hypot(px-x,pz-z);if(!best||dd<best.dd)best={dd,inv:a.inv+t*(b.inv-a.inv),x:px,z:pz}}return best};
+ // fixture branches (2.5% min grade assumed for short branches), joining 30 mm above collector invert
+ const risers=FIX.map(f=>{let tgt;if(r.branchTo==='nearest'){tgt=drains.filter(d=>d.id!=='M').map(d=>({d,j:invAt(d,f.x,f.z)})).sort((a,b)=>a.j.dd-b.j.dd)[0]}else{const d=drains.find(q=>q.id===r.branchTo);tgt={d,j:invAt(d,f.x,f.z)}}
+   const j=tgt.j, L=j.dd, inv=j.inv+0.03+0.025*L; return {...f,dn:100,inv,jx:j.x,jz:j.z,jinv:j.inv+0.03}});
+ const ffl=r.FFL;
+ return {r,pad,base,B,drains,risers,ffl,sandTop:pad+r.sand};
+}
+
+/* Ground surfaces by stage */
+function swaleL(x,z,D){const s=z>=Z1?Math.min(Math.abs(x-(HOUSE.x0+HOUSE.W/2)),6):6+(Z1-Math.max(z,SITE.strip.z0));return D.pad-0.05-D.r.swale*s}
+function platform(x,z,D){if(!inStrip(x,z))return NS(z);const d=dOut(x,z),s=STRIP(x,z);if(d<=1)return D.pad;return s<D.pad?Math.max(s,D.pad-(d-1)/2):Math.min(s,D.pad+(d-1)*1)}
+function graded(x,z,D){if(!inStrip(x,z))return NS(z);const d=dOut(x,z);if(d<=0)return D.pad;const L=swaleL(x,z,D),s=STRIP(x,z);if(d<=1)return D.pad+(L-D.pad)*d;return s<L?Math.max(s,L-(d-1)/2):Math.min(s,L+(d-1)*1)}
+function groundAt(x,z,D,stage){return stage==='natural'?NS(z):stage==='stripped'?STRIP(x,z):stage==='platform'?platform(x,z,D):graded(x,z,D)}
+const stageFor=st=>st<5?'natural':st===5?'stripped':st<8?'platform':'graded';
+
+/* ================= CHECKS ================= */
+function runChecks(rk){
+ const D=derive(REVS[rk]), r=D.r, out=[]; const add=(ok,msg,ref,info)=>out.push({ok,msg,ref,info:!!info});
+ const f3=v=>v.toFixed(3);
+ // L1 slab height above finished ground, and fall away, sampled round the perimeter
+ let minH=9,minFall=9,worst=null;
+ for(let i=0;i<=400;i++){const t=i/400*2*(HOUSE.W+HOUSE.L);let x,z,nx=0,nz=0;
+  if(t<HOUSE.W){x=HOUSE.x0+t;z=HOUSE.z0;nz=-1}else if(t<HOUSE.W+HOUSE.L){x=X1;z=HOUSE.z0+t-HOUSE.W;nx=1}else if(t<2*HOUSE.W+HOUSE.L){x=X1-(t-HOUSE.W-HOUSE.L);z=Z1;nz=1}else{x=HOUSE.x0;z=Z1-(t-2*HOUSE.W-HOUSE.L);nx=-1}
+  const g0=graded(x+nx*0.001,z+nz*0.001,D),g1=graded(x+nx,z+nz,D);const h=D.ffl-g0;if(h<minH){minH=h;worst=[x,z]}minFall=Math.min(minFall,g0-g1)}
+ add(minH>=0.15-1e-6,`Slab top above finished ground: min ${(minH*1000).toFixed(0)} mm (need ≥150)`,'NCC 2022 HP 3.3.3(b)(iii)');
+ add(minFall>=0.05-1e-6,`Ground fall in first 1 m from slab: min ${(minFall*1000).toFixed(0)} mm (need ≥50)`,'HP 3.3.3(a)(ii)');
+ // swale falls
+ let rise=0;for(let x=HOUSE.x0-1;x<X1+1;x+=0.25){} // rear swale monotonic by construction; check side swale numerically
+ let minG=9;for(let z=SITE.strip.z0+0.5;z<Z1;z+=0.5){const a=swaleL(X1+1,z,D),b=swaleL(X1+1,z+0.5,D);minG=Math.min(minG,(b-a)/0.5)}
+ add(minG>=0.005-1e-9,`Side swale grades to front at ≥${(minG*100).toFixed(1)}% (project target ≥0.5%, no ponding)`,'HP 3.3.3; project assumption');
+ // fill depth
+ let maxF=0,maxCut=0;for(let x=HOUSE.x0-1;x<=X1+1;x+=0.25)for(let z=HOUSE.z0-1;z<=Z1+1;z+=0.25){const f=D.pad-STRIP(x,z);maxF=Math.max(maxF,f);maxCut=Math.max(maxCut,-f)}
+ add(maxF<=0.40+1e-6,`Max fill under slab and 1 m shoulder: ${(maxF*1000).toFixed(0)} mm of clay (controlled clay fill ≤400 mm, 150 mm layers)`,'HP 4.2.4(a)(iii)(B)');
+ add(true,`Max cut at platform: ${(maxCut*1000).toFixed(0)} mm. Lifts needed: ${Math.ceil(maxF/0.15)} × ≤150 mm`,'HP 4.2.4; AS 3798',true);
+ add(true,'Controlled fill extends ≥1 m past slab edge, batter ≤1V:2H; cut batter ≤1:1 (firm clay)','HP 4.2.5(b), Table 3.2.1',false);
+ add(r.sand>=0.02,`Bedding sand ${r.sand*1000} mm (≥20 mm clean quarry sand)`,'HP 4.2.4(b)');
+ // beams
+ const tz=D.B.filter(b=>b.axis==='x').map(b=>(b.b[0]+b.b[1])/2).sort((a,b)=>a-b),tx=D.B.filter(b=>b.axis==='z').map(b=>(b.b[0]+b.b[1])/2).sort((a,b)=>a-b);
+ const sp=a=>Math.max(...a.slice(1).map((v,i)=>v-a[i]));
+ add(sp(tz)<=5.0+1e-9&&sp(tx)<=5.0+1e-9,`Beam spacing c/l max ${sp(tz).toFixed(3)} m / ${sp(tx).toFixed(3)} m (≤5.0 m, masonry veneer, Class M)`,'HP Table 4.2.14c');
+ add(true,`Beam depth D = ${CONST.D*1000} mm below FFL; base RL ${f3(D.base)}; 300 wide; 3-L11TM; SL72 slab mesh`,'HP Table 4.2.14c, Fig 4.2.14b',false);
+ const eb=CONST.beamB+CONST.flare-r.rebW;
+ add(eb>=0.20-1e-9,`Edge beam width at base of rebate: ${(eb*1000).toFixed(0)} mm (≥200; clause is for footing slabs, applied conservatively)`,'HP 4.2.21, 4.2.9');
+ add(true,'Beam bases level (≤1:40 on flat site), clean, no loose soil, roots or mud','HP 4.2.3(2),(3)',true);
+ // cover
+ const meshBot=CONST.meshChair, meshTop=CONST.slabT-CONST.meshChair-0.0135;
+ add(meshBot>=0.03&&meshTop>=0.02,`SL72 cover: ${meshBot*1000} mm to membrane, ${(meshTop*1000).toFixed(0)} mm to top (≥30 / ≥20)`,'HP 4.2.11(5)');
+ const tmSide=(CONST.beamB-0.2-0.011)/2;
+ add(CONST.tmChair>=0.03&&tmSide>=0.03,`Trench mesh cover: ${CONST.tmChair*1000} mm bottom, ${(tmSide*1000).toFixed(0)} mm sides to membrane (≥30)`,'HP 4.2.11(5)(b)');
+ add(CONST.chair<=0.8,`Bar chairs at ${CONST.chair*1000} mm grid under fabric (≤800)`,'HP 4.2.11(7)(e)');
+ add(CONST.mesh.lap>=CONST.mesh.pitch+0.02,`SL72 sheet laps ${CONST.mesh.lap*1000} mm: two outermost cross-wires overlap`,'HP Table 4.2.11b');
+ add(CONST.tmLap>=0.5,`Trench mesh splice laps ${CONST.tmLap*1000} mm; full width at T and L junctions`,'HP Table 4.2.11b');
+ add(CONST.memLap>=0.2,`Membrane laps ${CONST.memLap*1000} mm, taped; turned down beams and up to ground level`,'HP 4.2.8 (NSW)');
+ const expo=minH-CONST.rebD; add(expo>=0.075,`Slab-edge exposure for termite inspection: min ${(expo*1000).toFixed(0)} mm (75 mm min per AS 3660.1, from secondary source)`,'HP 3.4.2, AS 3660.1');
+ // drains
+ for(const d of D.drains){const ming=d.dn===100?0.0165:0.025;const gs=d.P.slice(1).map((b,i)=>{const a=d.P[i];return (a.inv-b.inv)/Math.hypot(b.x-a.x,b.z-a.z)});const gmin=Math.min(...gs),gmax=Math.max(...gs);
+  add(gmin>=ming-1e-9,`Drain ${d.id}: DN${d.dn}, flattest grade ${(gmin*100).toFixed(2)}% (min ${(ming*100).toFixed(2)}%)`,'AS/NZS 3500.2 (2003 Table 3.2; confirm 2025 ed.)');
+  if(gmax>0.2)add(true,`Drain ${d.id}: steep drop ${(gmax*100).toFixed(0)}% just outside edge beam: anchor blocks at top and bottom bends`,'AS/NZS 3500.2 (2003 cl 3.4.3)',true)}
+ // clash: pipes vs beams
+ const clashes=[]; const r0=0.055;
+ const inBox=(b,x,z,ylo,yhi)=>{const [o0,o1]=b.t;const a=b.axis==='x'?x:z,o=b.axis==='x'?z:x;return a>=b.a0-r0&&a<=b.a1+r0&&o>=o0-r0&&o<=o1+r0&&yhi>D.base-CONST.beamClear&&ylo<D.ffl};
+ for(const d of D.drains){for(let i=1;i<d.P.length;i++){const a=d.P[i-1],b=d.P[i],L=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(2,Math.ceil(L/0.05));
+  for(let k=0;k<=n;k++){const t=k/n,x=a.x+t*(b.x-a.x),z=a.z+t*(b.z-a.z),inv=a.inv+t*(b.inv-a.inv);for(const bm of D.B){if(inBox(bm,x,z,inv,inv+0.11)){const key=d.id+'|'+bm.id;if(!clashes.find(c=>c.key===key))clashes.push({key,x,z,y:inv+0.055,msg:`Drain ${d.id} (IL ${f3(inv)}) runs through ${bm.id} (base RL ${f3(D.base)})`})}}}}}
+ for(const s of D.risers){for(const bm of D.B){const a=bm.axis==='x'?s.x:s.z,o=bm.axis==='x'?s.z:s.x;if(a>=bm.a0-0.1&&a<=bm.a1+0.1&&o>=bm.t[0]-0.1&&o<=bm.t[1]+0.1)clashes.push({key:s.n,x:s.x,z:s.z,y:D.ffl,msg:`${s.n} riser penetrates ${bm.id}`})}}
+ add(clashes.length===0,clashes.length?`${clashes.length} pipe/beam clash(es)`:'No drain or riser passes through a beam; drains under edge beams clear the base by ≥40 mm','AS 2870 beam integrity; project rule');
+ clashes.forEach(c=>out.push({ok:false,msg:c.msg,ref:'clash',sub:1}));
+ // cover outside building
+ let minCov=9,where=null;for(const d of D.drains)for(let i=1;i<d.P.length;i++){const a=d.P[i-1],b=d.P[i];for(let t=0;t<=1;t+=0.02){const x=a.x+t*(b.x-a.x),z=a.z+t*(b.z-a.z);if(dOut(x,z)<0.01)continue;const cov=graded(x,z,D)-(a.inv+t*(b.inv-a.inv)+0.11);if(cov<minCov){minCov=cov;where=[x,z,d.id]}}}
+ add(minCov>=CONST.minDrainCover,`Min cover to drains outside slab: ${(minCov*1000).toFixed(0)} mm at drain ${where&&where[2]} (project minimum 300 mm, UNVERIFIED value)`,'AS/NZS 3500.2 cover table (confirm)');
+ // ORG
+ const low=D.ffl-CONST.fwGrateBelowFFL, og=graded(r.org.x,r.org.z,D);
+ add(low-r.org.top>=0.15,`ORG top RL ${f3(r.org.top)} is ${((low-r.org.top)*1000).toFixed(0)} mm below lowest fixture (≥150)`,'AS/NZS 3500.2 cl 4.6.6.6');
+ add(r.org.top-og>=0.075,`ORG top ${((r.org.top-og)*1000).toFixed(0)} mm above finished ground (≥75 in garden)`,'AS/NZS 3500.2 cl 4.6.6.7');
+ const MD=D.drains.find(d=>d.id==='M');const mainEnd=MD.P.slice(-1)[0];
+ D.drains.filter(d=>d.id!=='M').forEach(d=>{const e=d.P.slice(-1)[0];if(Math.abs(e.x-MD.P[0].x)>0.01)return;const mi=MD.P[0].inv-(MD.P[0].z-e.z)*MD.g;add(e.inv>=mi-1e-6,`Drain ${d.id} enters main at IL ${f3(e.inv)} vs main IL ${f3(mi)} (must not be below)`,'Junction levels')});
+ add(mainEnd.inv>CONST.swJunction.inv,`Drain IL at boundary ${f3(mainEnd.inv)} above assumed Sydney Water junction IL ${CONST.swJunction.inv.toFixed(2)}`,'Sewer service diagram needed (UNVERIFIED IL)');
+ add(true,'Drains under edge beams: trench below a footing. Backfill to engineer detail (concrete or compacted), lag pipe','AS 2870 (clause UNVERIFIED); engineer',true);
+ add(HOUSE.x0>=0.9&&SITE.W-X1>=0.9,`Side setbacks ${HOUSE.x0.toFixed(1)} m / ${(SITE.W-X1).toFixed(1)} m (Housing Code min 0.9 m)`,'Codes SEPP Part 3');
+ return {D,out,clashes,pass:out.filter(o=>!o.info&&!o.sub).every(o=>o.ok)};
+}
+
+/* ================= STEPS ================= */
+const STEPS=[
+ {t:'Approvals and pre-start',why:'Nothing on site until consent (DA + CC, or CDC under the Housing Code), principal certifier appointed and commencement notified. Insurance and levy before any work or deposit.',num:'Notice of commencement ≥2 days before work (EP&A Act s 6.6). HBC insurance if contract > $20,000. Long service levy 0.25% if work ≥ $250,000, paid before work.',who:'Owner and licensed builder (principal contractor); certifier; geotech for site classification report.',stop:'Do not mobilise plant until the PC has accepted appointment, the commencement notice has gone in via the Planning Portal and the site sign is up.',next:'Approved plans set the levels, setbacks and slab design used in every later step.'},
+ {t:'Locate underground services',why:'A cut cable or gas main is the worst day on site. NSW requires a Before You Dig Australia referral and WHS law requires current services information before excavation.',num:'Assumed: Sydney Water sewer in verge 1.5 m off boundary, IL 48.70; junction at boundary IL 49.20; water main, power pillar and NBN pit in verge. All assumed, confirm by BYDA plans and sewer diagram.',who:'Builder obtains BYDA plans; a locator (accredited) marks and potholes; labourers hand-dig within the tolerance zone.',stop:'No machine digging within the asset owner’s tolerance zone until the service is exposed by hand or vacuum.',next:'The sewer junction invert fixes the lowest point of the drainage design in Step 9.'},
+ {t:'Survey and set-out',why:'Puts the house in the approved position and height. Wrong set-out is expensive and sometimes unfixable.',num:'Slab 10.0 × 20.0 m, setbacks 2.5 m each side, 6.0 m front (assumed). TBM on kerb RL 49.80 (assumed). Profiles 1.5 m outside corners. FFL RL 50.45.',who:'Registered surveyor for boundaries; set-out by surveyor (usual consent condition) or competent builder from surveyor pegs.',stop:'Check diagonals and setbacks against plans before earthworks. Brickwork may not overhang the slab by more than 15 mm later, so the slab edge must be right now.',next:'Offset pegs survive earthworks and are used to re-peg the slab edge before beam excavation.'},
+ {t:'Sediment and erosion control',why:'Mud leaving the site is a pollution offence and fouls the kerb and drains.',num:'Silt fence on the low (front) side with returns, fabric toe buried in a ~150 mm trench, posts ~2.5 m apart. Stabilised access 3 m wide (assumed size). Stockpile upslope with fence below.',who:'Labourers under builder supervision.',stop:'Controls installed and inspected before stripping. Re-check after every rain.',next:'Controls stay until the site is stabilised; they must not block the drainage paths built in Step 8.'},
+ {t:'Strip topsoil',why:'Topsoil with grass roots is compressible organic material. It must come off the house area.',num:'Assumed 150 mm topsoil over x 0.5–14.5 m, z 3–29 m (about 55 m³ in place). Stockpile for landscaping.',who:'Excavator or skid-steer operator (competent), spotter.',stop:'Geotech or builder confirms stripped surface is natural clay, not more topsoil or old fill. Proof-roll fill areas.',next:'The stripped surface is the foundation for controlled fill.'},
+ {t:'Cut and fill platform',why:'Creates a level pad at the design level so the slab sits on uniform ground and the ground outside can fall away.',num:'Pad RL 50.30 (FFL 50.45 − 100 slab − 50 sand). Max fill ≈325 mm at the front, max cut ≈225 mm at the rear. Pad extends 1 m past slab edge; fill batter ≤1V:2H, cut ≤1:1.',who:'Excavator and roller operators; geotech inspection and testing authority if fill is to be controlled.',stop:'Fill over 400 mm of clay (or 800 mm sand) is outside the deemed-to-satisfy rules and needs an engineer’s design.',next:'Fill quality decides whether edge beams may bear on it (Step 10).'},
+ {t:'Compaction and testing',why:'Uncompacted fill settles and cracks the slab. Testing is the evidence that fill is “controlled”.',num:'Clay in ≤150 mm layers, moist, mechanical roller; ≥1 density test per layer (AS 3798 small-lot minimum, via secondary source); typical spec 95% standard MDD for residential fill.',who:'Roller operator; NATA-accredited geotechnical testing authority; Level 1 supervision for controlled fill.',stop:'Each layer passes before the next goes on. A failed test means re-work, not more fill on top.',next:'The geotech compliance report goes to the engineer and certifier before beams are dug.'},
+ {t:'Site drainage and grading',why:'Water against a slab on reactive clay causes heave. Ground must fall away and upslope water must be intercepted.',num:'Ground at wall RL 50.30 (150 below FFL), falls ≥50 mm in first 1 m. Rear and side swale ≥0.5% to the front (project target).',who:'Builder, operator; plumber/drainer for any piped stormwater.',stop:'No ponding against the platform after rain before steel goes in.',next:'Finished ground levels set the ORG height, drain covers and slab-edge exposure.'},
+ {t:'Under-slab plumbing',why:'Drains cast under the slab cannot be fixed later without breaking concrete. They must be right, tested and inspected first.',num:'DN100 collectors at 2%, drop under the left-side edge beam (as seen from the street) (top of pipe ≥40 mm below beam base RL 50.05), external main at 1.8% to boundary. ORG top RL 50.10.',who:'Licensed plumber/drainer only. Notice of Work before starting; inspection by Building Commission NSW in the Sydney area.',stop:'Drainage tested and inspected before backfill. Sewer service diagram follows.',next:'Riser positions become slab penetrations needing termite collars and membrane sealing.'},
+ {t:'Beam excavation',why:'Stiffening beams carry the raft on reactive clay. Depth and spacing come straight from the design.',num:'Beams 300 wide at base, sides flared ≥50, base RL 50.05 (D = 400 from FFL), max 5.0 m centres. Base level, clean, no loose soil, roots, mud or water.',who:'Excavator operator, concretor; engineer may inspect.',stop:'Critical stage inspection: after excavation for, and before placing, a footing (DCFS Reg s 61(2)(a)). Notify PC 48 h ahead.',next:'Trenches are lined by the membrane and receive trench mesh.'},
+ {t:'Termite management',why:'Western Sydney is a termite area. Concrete to AS 2870 is a barrier component, but the perimeter and every penetration need a system.',num:'Perimeter: slab-edge exposure ≥75 mm (we get 130). Penetrations: collar (sheet, granular or chemical) at each riser. Durable notice in meter box later.',who:'Accredited installer for physical systems; licensed pest technician for chemicals.',stop:'Installer’s certificate before pour; collars installed per system instructions.',next:'The perimeter exposure must survive landscaping in later layers.'},
+ {t:'Bedding sand',why:'Gives a level, smooth bed for the membrane and stops sharp clay clods puncturing it.',num:'50 mm clean quarry sand (≥20 mm required), RL 50.30–50.35, screeded level.',who:'Labourers.',stop:'Sand level checked with laser; no sand left in beam trenches.',next:'Sand top is the underside-of-slab level.'},
+ {t:'Damp-proofing membrane',why:'Stops ground moisture rising into the slab and floor finishes.',num:'0.2 mm polyethylene, branded “AS 2870 Concrete underlay, 0.2 mm High impact resistance” (NSW). Laps ≥200 mm taped, sealed at penetrations, down into beams and up to ground level.',who:'Concretor or labourers under supervision.',stop:'Walk the membrane: tears patched, laps taped, collars sealed, before steel.',next:'Chairs must sit on bases so they do not puncture it.'},
+ {t:'Edge forms and reinforcement',why:'Steel controls cracking and gives the beams bending strength. Position and cover matter as much as quantity.',num:'SL72 sheets, laps two cross-wires (225 mm); 3-L11TM in every beam, splices 500 mm, full width at T and L; chairs ≤800 mm; cover 30 to membrane, 20 top, 40 external. 20 mm rebate, 150 wide.',who:'Steel fixer or concretor; engineer inspects.',stop:'Engineer’s reinforcement inspection certificate.',next:'Rebate and edge set the brick line for Layer 2 walls.'},
+ {t:'Pre-pour inspection (hold point)',why:'Last chance to see everything that will be buried.',num:'Certifier inspection before pouring in-situ reinforced concrete (DCFS Reg s 61(2)(b)). Concrete ordered: N20 min (higher if salinity report says so), 20 mm aggregate, 100 slump, no added water.',who:'Principal certifier (or another certifier by agreement); engineer; builder.',stop:'No pour until the certifier’s inspection is recorded and engineer and plumbing sign-offs are in hand.',next:'Layer 2: pour, cure to the engineer’s spec, then frame and brickwork.'}
+];
+
+/* ================= THREE SCENE ================= */
+const st={rev:'R2',step:15,ve:1,exp:0,sec:'long',secpos:12.0,clip:false,labels:'step',follow:true,on:{}};
+const LAYERS=[
+ {id:'ground',n:'Ground and lot',c:'#8a5a35',s:1,o:0},
+ {id:'services',n:'Services (BYDA)',c:'#e53935',s:2,o:0},
+ {id:'survey',n:'Survey and set-out',c:'#ff7043',s:3,o:1},
+ {id:'sediment',n:'Sediment control',c:'#2f6b3a',s:4,o:1},
+ {id:'stockpile',n:'Topsoil stockpile',c:'#4e3b2a',s:5,o:1},
+ {id:'tests',n:'Compaction tests',c:'#f2b705',s:7,o:2},
+ {id:'flow',n:'Drainage flow',c:'#1e88e5',s:8,o:2},
+ {id:'plumb',n:'Under-slab plumbing',c:'#9e9e9e',s:9,o:2},
+ {id:'trench',n:'Beam trenches',c:'#3b2a1c',s:10,o:2},
+ {id:'termite',n:'Termite collars',c:'#d81b60',s:11,o:3},
+ {id:'sand',n:'Bedding sand',c:'#e8d6a0',s:12,o:3},
+ {id:'membrane',n:'Membrane',c:'#ff8f00',s:13,o:4},
+ {id:'steel',n:'Reinforcement',c:'#455a64',s:14,o:5},
+ {id:'forms',n:'Edge forms',c:'#c49a6c',s:14,o:5},
+ {id:'ghost',n:'Future slab (Layer 2)',c:'#bdbdbd',s:15,o:6},
+ {id:'clash',n:'Clash markers',c:'#ff1744',s:1,o:7}];
+LAYERS.forEach(l=>st.on[l.id]=true);
+
+let renderer,scene,camera,groups={},labels=[],clipPlane,ready=false;
+const $=id=>document.getElementById(id);
+const Y=rl=>(rl-49.0)*st.ve;
+
+function mat(c,o={}){return new THREE.MeshStandardMaterial({color:c,roughness:.85,metalness:o.m||0,transparent:o.op!=null,opacity:o.op??1,side:o.ds?THREE.DoubleSide:THREE.FrontSide,depthWrite:o.op==null||o.op>0.6,vertexColors:!!o.vc})}
+function box(g,x0,x1,r0,r1,z0,z1,m){const geo=new THREE.BoxGeometry(Math.max(x1-x0,1e-3),Math.max(Y(r1)-Y(r0),1e-3),Math.max(z1-z0,1e-3));const me=new THREE.Mesh(geo,m);me.position.set((x0+x1)/2,(Y(r0)+Y(r1))/2,(z0+z1)/2);g.add(me);return me}
+function cyl(g,a,b,rad,m,seg=12){const A=new THREE.Vector3(a[0],Y(a[1]),a[2]),B=new THREE.Vector3(b[0],Y(b[1]),b[2]);const dir=B.clone().sub(A),L=dir.length();if(!(L>1e-6))return null;const me=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,L,seg),m);me.position.copy(A).add(B).multiplyScalar(.5);me.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());g.add(me);return me}
+function lab(layer,x,rl,z,text,bad){labels.push({layer,x,rl,z,text,bad})}
+function prism(g,bm,ylo,yhi,m,grow=0){ // trapezoid beam prism, base at ylo, top at yhi
+ const [b0,b1]=bm.b,[t0,t1]=bm.t;const a0=bm.a0-grow,a1=bm.a1+grow;const yb=Y(ylo),yt=Y(yhi);
+ const cs=[[b0-grow,yb],[b1+grow,yb],[t1+grow,yt],[t0-grow,yt]];const P=[];
+ const v=(a,o,y)=>bm.axis==='x'?[a,y,o]:[o,y,a];
+ for(const a of [a0,a1])for(const [o,y] of cs)P.push(...v(a,o,y));
+ const I=[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0];
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();
+ const me=new THREE.Mesh(geo,m);g.add(me);return me}
+
+function buildGround(g,D){
+ const stage=stageFor(st.step), dx=0.25, xs=[],zs=[];for(let x=0;x<=SITE.W+1e-9;x+=dx)xs.push(+x.toFixed(3));for(let z=SITE.verge;z<=SITE.D+1e-9;z+=dx)zs.push(+z.toFixed(3));
+ const nx=xs.length,nz=zs.length,P=[],C=[],I=[];const col=new THREE.Color();
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=xs[i],z=zs[j];const h=z<0?NS(z):groundAt(x,z,D,stage);P.push(x,Y(h),z);
+  let c='#5f8a3e';if(z<0)c=z<-3.6?'#9a9a94':'#7e9c5a';else if(stage!=='natural'&&inStrip(x,z)){const s=STRIP(x,z);c=h-s>0.005?'#c79d55':s-h>0.005?'#a9553b':'#8a5a35'}
+  col.set(c);C.push(col.r,col.g,col.b)}
+ for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;I.push(a,c,b,b,c,d)}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.setIndex(I);geo.computeVertexNormals();
+ g.add(new THREE.Mesh(geo,mat('#ffffff',{vc:true,ds:true})));
+ // skirt to show soil in section
+ const base=48.4,sk=mat('#6b4a2f',{ds:true});
+ const skirt=(pts)=>{const Q=[],J=[];pts.forEach((p,k)=>{Q.push(p[0],Y(p[1]),p[2],p[0],Y(base),p[2]);if(k){const a=2*(k-1);J.push(a,a+1,a+2,a+1,a+3,a+2)}});const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(Q,3));ge.setIndex(J);ge.computeVertexNormals();g.add(new THREE.Mesh(ge,sk))};
+ const hz=(x,z)=>z<0?NS(z):groundAt(x,z,D,stage);
+ skirt(xs.map(x=>[x,hz(x,SITE.verge),SITE.verge]));skirt(xs.map(x=>[x,hz(x,SITE.D),SITE.D]));skirt(zs.map(z=>[0,hz(0,z),z]));skirt(zs.map(z=>[SITE.W,hz(SITE.W,z),z]));
+ box(g,0,SITE.W,base-0.02,base,SITE.verge,SITE.D,sk);
+ // boundary line posts
+ const bl=new THREE.LineBasicMaterial({color:0xffffff});const pts=[[0,0],[SITE.W,0],[SITE.W,SITE.D],[0,SITE.D],[0,0]].map(p=>new THREE.Vector3(p[0],Y(NS(p[1]))+0.03,p[1]));g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),bl));
+ lab('ground',SITE.W/2,NS(0),-0.2,'Front boundary NS RL 50.00');lab('ground',SITE.W/2,NS(SITE.D),SITE.D,'Rear boundary NS RL 51.00 (1 m fall)');
+ if(stage!=='natural'){lab('ground',4,STRIP(4,8),8,stage==='stripped'?'Stripped clay':'Fill (tan) ≤ 325 mm');lab('ground',11,STRIP(11,24),27.4,stage==='stripped'?'Topsoil removed 150 mm':'Cut (red) ≤ 225 mm')}
+ if(stage!=='natural'&&stage!=='stripped')lab('ground',7.5,D.pad,4.8,`Pad RL ${D.pad.toFixed(2)}, 1 m shoulder`);
+ if(stage==='graded')lab('ground',7.5,swaleL(7.5,27.1,D),27.1,'Rear swale');
+ // site sign + temporary fence
+ box(g,9.6,11.4,50.6,51.5,0.2,0.25,mat('#f5f5f0'));box(g,9.7,9.76,50.0,50.6,0.2,0.25,mat('#777'));box(g,11.24,11.3,50.0,50.6,0.2,0.25,mat('#777'));
+ lab('ground',10.5,51.5,0.22,'Site sign: PC, builder licence, 24 h contact');
+}
+function buildServices(g,D){
+ const sm=CONST.sewerMain;cyl(g,[-0.5,sm.inv+0.08,sm.z],[SITE.W+0.5,sm.inv+0.08,sm.z],0.08,mat('#a1887f'));
+ const j=CONST.swJunction;cyl(g,[j.x,sm.inv+0.12,sm.z],[j.x,j.inv+0.055,-0.05],0.055,mat('#a1887f'));
+ lab('services',j.x,j.inv+0.3,-0.3,`SW junction IL ${j.inv.toFixed(2)} (assumed)`);lab('services',3,sm.inv,sm.z,`Sewer main DN150 IL ${sm.inv.toFixed(2)} (assumed)`);
+ cyl(g,[-0.5,49.3,-2.8],[SITE.W+0.5,49.3,-2.8],0.05,mat('#1e88e5'));lab('services',2,49.3,-2.8,'Water main (assumed)');
+ box(g,0.6,1.0,49.9,50.9,-0.6,-0.3,mat('#2e7d32'));lab('services',0.8,50.9,-0.45,'Power pillar');
+ box(g,5.0,5.6,49.88,49.95,-0.9,-0.5,mat('#616161'));lab('services',5.3,50.0,-0.7,'NBN pit');
+ const pm=new THREE.LineDashedMaterial({color:0xff3d00,dashSize:.3,gapSize:.2});
+ const mk=(z,c)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.2,Y(NS(z))+0.02,z),new THREE.Vector3(SITE.W+.2,Y(NS(z))+0.02,z)]),new THREE.LineDashedMaterial({color:c,dashSize:.3,gapSize:.2}));l.computeLineDistances();g.add(l)};
+ mk(-1.5,0xffffff);mk(-2.8,0x1e88e5);
+}
+function buildSurvey(g,D){
+ const pm=mat('#ff7043'),pt=mat('#1565c0');
+ const peg=(x,z,c,h=0.45)=>{const r=NS(z);box(g,x-0.025,x+0.025,r-0.2,r+h,z-0.025,z+0.025,c)};
+ [[0,0],[SITE.W,0],[SITE.W,SITE.D],[0,SITE.D]].forEach(p=>peg(p[0],p[1],pt,0.6));
+ const C=[[HOUSE.x0,HOUSE.z0],[X1,HOUSE.z0],[X1,Z1],[HOUSE.x0,Z1]];C.forEach(p=>peg(p[0],p[1],pm));
+ // profiles 1.5 m out, both directions
+ const pf=mat('#d7b98e');
+ C.forEach(([x,z])=>{const sx=x<7.5?-1:1,sz=z<16?-1:1;[[x+sx*1.5,z],[x,z+sz*1.5]].forEach(([px,pz])=>{const r=NS(pz)+0.0;box(g,px-0.03,px+0.03,r-0.3,D.ffl+0.15,pz-0.03,pz+0.03,pf)})});
+ const sl=new THREE.LineBasicMaterial({color:0xffffff});
+ const line=(a,b)=>g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a[0],Y(D.ffl+0.1),a[1]),new THREE.Vector3(b[0],Y(D.ffl+0.1),b[1])]),sl));
+ line([HOUSE.x0-1.5,HOUSE.z0],[X1+1.5,HOUSE.z0]);line([HOUSE.x0-1.5,Z1],[X1+1.5,Z1]);line([HOUSE.x0,HOUSE.z0-1.5],[HOUSE.x0,Z1+1.5]);line([X1,HOUSE.z0-1.5],[X1,Z1+1.5]);
+ box(g,0.45,0.55,49.80,49.85,-3.85,-3.75,mat('#ffeb3b'));lab('survey',0.5,49.9,-3.8,'TBM nail in kerb RL 49.80 (assumed)');
+ lab('survey',HOUSE.x0,NS(HOUSE.z0)+0.5,HOUSE.z0,'Slab corner peg');lab('survey',X1+1.5,D.ffl+0.2,Z1,'Profile + string at FFL+100');
+ lab('survey',X1+1.25,NS(14),14,'Setback 2.5 m');
+}
+function buildSediment(g,D){
+ const fm=mat('#2f3b2f',{ds:true}),pm=mat('#5d4037');
+ const fence=(pts)=>{for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const L=Math.hypot(b[0]-a[0],b[1]-a[1]);const n=Math.ceil(L/2.5);for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;box(g,x-0.02,x+0.02,NS(z)-0.15,NS(z)+0.7,z-0.02,z+0.02,pm)}
+   const Q=[],J=[];for(let k=0;k<=n;k++){const x=a[0]+(b[0]-a[0])*k/n,z=a[1]+(b[1]-a[1])*k/n;Q.push(x,Y(NS(z)-0.15),z,x,Y(NS(z)+0.6),z);if(k){const q=2*(k-1);J.push(q,q+1,q+2,q+1,q+3,q+2)}}
+   const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(Q,3));ge.setIndex(J);ge.computeVertexNormals();g.add(new THREE.Mesh(ge,fm))}};
+ fence([[4.4,0.6],[14.6,0.6],[14.6,12]]);fence([[0.4,12],[0.4,9]]);
+ box(g,0.8,3.8,NS(0)-0.02,NS(0)+0.12,-3.6,6,mat('#9e9e9e'));lab('sediment',2.3,NS(2)+0.15,1,'Stabilised access, crushed rock (size assumed)');
+ lab('sediment',9,NS(0.6)+0.7,0.6,'Silt fence, toe buried, low side');
+ for(let x=6.2;x<=8.8;x+=0.4)box(g,x,x+0.38,49.84,49.95,-3.95,-3.65,mat('#c8b27a'));lab('sediment',7.5,49.95,-3.8,'Kerb inlet sandbags');
+ fence([[3.5,30.5],[11.5,30.5]]);
+}
+function buildStockpile(g,D){const geo=new THREE.SphereGeometry(1,24,12,0,Math.PI*2,0,Math.PI/2);const m=new THREE.Mesh(geo,mat('#4e3b2a'));m.scale.set(4.2,1.5*st.ve,3.0);m.position.set(7.5,Y(NS(34)),34);g.add(m);lab('stockpile',7.5,NS(34)+1.5,34,'Topsoil stockpile ≈55 m³ in place, fence downslope')}
+function buildTests(g,D){const m=mat('#f2b705');const T=[[4,5.5],[9,5.5],[6,8],[11,8.5],[4.5,11],[10,12]];
+ T.forEach(([x,z],i)=>{const f=D.pad-STRIP(x,z);const n=Math.max(1,Math.ceil(f/0.15));cyl(g,[x,D.pad,z],[x,D.pad+0.35,z],0.06,m);lab('tests',x,D.pad+0.4,z,f>0.01?`T${i+1}: ${n} layer(s), fill ${(f*1000).toFixed(0)} mm`:`T${i+1}: proof roll`)});
+ lab('tests',7.5,D.pad+0.9,7,'Density test each layer, NATA lab, Level 1');}
+function buildFlow(g,D){const m=new THREE.MeshStandardMaterial({color:0x1e88e5});const arr=(x,z,dx,dz)=>{const c=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.4,10),m);const h=graded(x,z,D);c.position.set(x,Y(h)+0.12,z);c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,0,dz).normalize());g.add(c)};
+ for(let x=3;x<=12;x+=2){arr(x,Z1+1.0,x<7.5?-1:1,0);arr(x,HOUSE.z0-0.6,0,-1)}for(let z=8;z<=24;z+=4){arr(HOUSE.x0-1,z,0,-1);arr(X1+1,z,0,-1)}
+ lab('flow',X1+1,graded(X1+1,20,D)+0.3,20,'Swale falls to front ≥0.5%');lab('flow',HOUSE.x0-0.5,D.pad,16,'FGL 150 below FFL, 50 mm fall in 1 m');}
+function buildPlumb(g,D){
+ const pm=mat('#cfd8dc'),rm=mat('#eceff1');
+ D.drains.forEach(d=>{for(let i=1;i<d.P.length;i++){const a=d.P[i-1],b=d.P[i];cyl(g,[a.x,a.inv+0.055,a.z],[b.x,b.inv+0.055,b.z],0.055,pm)}
+  const a=d.P[0];lab('plumb',a.x,a.inv+0.2,a.z,`${d.id}: IL ${a.inv.toFixed(3)} @ ${(d.g*100).toFixed(2)}%`)});
+ D.risers.forEach(s=>{cyl(g,[s.x,s.inv+0.055,s.z],[s.jx,s.jinv+0.055,s.jz],0.045,pm);cyl(g,[s.x,s.inv,s.z],[s.x,D.ffl+0.3,s.z],0.055,rm)});
+ const o=D.r.org;const mainInv=D.drains.find(d=>d.id==='M');const oi=mainInv.P[0].inv-(mainInv.P[0].z-o.z)*mainInv.g;
+ cyl(g,[o.x,oi,o.z],[o.x,o.top,o.z],0.06,mat('#90a4ae'));box(g,o.x-0.15,o.x+0.15,o.top-0.01,o.top+0.005,o.z-0.15,o.z+0.15,mat('#37474f'));
+ lab('plumb',o.x,o.top+0.1,o.z,`ORG top RL ${o.top.toFixed(2)}`);
+ const e=D.drains.find(d=>d.id==='M').P.slice(-1)[0];cyl(g,[e.x,e.inv+0.055,e.z],[e.x,CONST.swJunction.inv+0.055,e.z-0.05],0.055,pm);
+ lab('plumb',e.x,e.inv+0.25,e.z+0.4,`IL ${e.inv.toFixed(3)} at boundary`);
+}
+function buildTrench(g,D){const m=mat('#2b1d12');D.B.forEach(b=>prism(g,b,D.base,D.pad+0.004,m));lab('trench',HOUSE.x0+0.15,D.base,HOUSE.z0+3,`Beam base RL ${D.base.toFixed(2)}`);lab('trench',7.5,D.pad,16,'Internal beams ≤5.0 m c/l')}
+function buildTermite(g,D){const m=mat('#d81b60');D.risers.forEach(s=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.03,20),m);t.position.set(s.x,Y(D.sandTop)+0.02,s.z);g.add(t)});
+ lab('termite',D.risers[0].x,D.sandTop+0.1,D.risers[0].z,'Collar at every penetration');
+ const em=mat('#f06292',{op:0.45,ds:true});const lo=D.pad,hi=D.ffl-CONST.rebD;
+ box(g,HOUSE.x0-0.02,X1+0.02,lo,hi,HOUSE.z0-0.03,HOUSE.z0-0.02,em);box(g,HOUSE.x0-0.02,X1+0.02,lo,hi,Z1+0.02,Z1+0.03,em);box(g,HOUSE.x0-0.03,HOUSE.x0-0.02,lo,hi,HOUSE.z0,Z1,em);box(g,X1+0.02,X1+0.03,lo,hi,HOUSE.z0,Z1,em);
+ lab('termite',HOUSE.x0,hi,HOUSE.z0+10,`Slab-edge exposure ${((hi-lo)*1000).toFixed(0)} mm (≥75)`);}
+function panels(D){const xs=D.B.filter(b=>b.axis==='z').map(b=>b.t).flat().sort((a,b)=>a-b),zs=D.B.filter(b=>b.axis==='x').map(b=>b.t).flat().sort((a,b)=>a-b);const P=[];for(let i=1;i<xs.length-1;i+=2)for(let j=1;j<zs.length-1;j+=2)P.push([xs[i],xs[i+1],zs[j],zs[j+1]]);return P}
+function buildSand(g,D){const m=mat('#e8d6a0');panels(D).forEach(p=>box(g,p[0],p[1],D.pad,D.sandTop,p[2],p[3],m));lab('sand',5,D.sandTop,8.5,`Sand ${(D.r.sand*1000)} mm, top RL ${D.sandTop.toFixed(2)}`)}
+function buildMembrane(g,D){const m=mat('#ff8f00',{op:0.55,ds:true});panels(D).forEach(p=>box(g,p[0],p[1],D.sandTop,D.sandTop+0.003,p[2],p[3],m));D.B.forEach(b=>prism(g,b,D.base-0.003,D.sandTop+0.002,m,0.004));
+ const lm=new THREE.LineBasicMaterial({color:0x5d2a00});for(let x=HOUSE.x0+CONST.memRoll-CONST.memLap;x<X1;x+=CONST.memRoll-CONST.memLap){[x,x+CONST.memLap].forEach(xx=>g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(xx,Y(D.sandTop)+0.006,HOUSE.z0),new THREE.Vector3(xx,Y(D.sandTop)+0.006,Z1)]),lm)))}
+ lab('membrane',7,D.sandTop,22,'0.2 mm high-impact underlay, 200 laps taped');lab('membrane',X1,D.pad,HOUSE.z0+1,'Turned up to ground level')}
+function buildSteel(g,D){
+ const wy=Y(D.sandTop+CONST.meshChair+0.007);const P=[],p=CONST.mesh.pitch;
+ for(let x=HOUSE.x0+0.05;x<=X1-0.05+1e-6;x+=p)P.push(x,wy,HOUSE.z0+0.05,x,wy,Z1-0.05);for(let z=HOUSE.z0+0.05;z<=Z1-0.05+1e-6;z+=p)P.push(HOUSE.x0+0.05,wy,z,X1-0.05,wy,z);
+ const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.add(new THREE.LineSegments(ge,new THREE.LineBasicMaterial({color:0x37474f})));
+ // sheet laps
+ const lm=mat('#d9a441',{op:0.3,ds:true});const ex=CONST.mesh.w-CONST.mesh.lap,ez=CONST.mesh.l-CONST.mesh.lap;
+ for(let x=HOUSE.x0+0.05+ex;x<X1-0.1;x+=ex)box(g,x,x+CONST.mesh.lap,D.sandTop+0.05,D.sandTop+0.062,HOUSE.z0+0.05,Z1-0.05,lm);
+ for(let z=HOUSE.z0+0.05+ez;z<Z1-0.1;z+=ez)box(g,HOUSE.x0+0.05,X1-0.05,D.sandTop+0.05,D.sandTop+0.062,z,z+CONST.mesh.lap,lm);
+ lab('steel',HOUSE.x0+0.05+ex,D.sandTop+0.08,9,'SL72 laps 225');
+ // chairs (instanced)
+ const pts=[];const inB=(x,z)=>D.B.some(b=>{const a=b.axis==='x'?x:z,o=b.axis==='x'?z:x;return a>=b.a0&&a<=b.a1&&o>=b.t[0]&&o<=b.t[1]});
+ for(let x=HOUSE.x0+0.4;x<X1;x+=CONST.chair)for(let z=HOUSE.z0+0.4;z<Z1;z+=CONST.chair)if(!inB(x,z))pts.push([x,z]);
+ const im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03,0.04,Y(D.sandTop+CONST.meshChair)-Y(D.sandTop),6),mat('#78909c'),pts.length);const o=new THREE.Object3D();
+ pts.forEach((q,i)=>{o.position.set(q[0],(Y(D.sandTop)+Y(D.sandTop+CONST.meshChair))/2,q[1]);o.updateMatrix();im.setMatrixAt(i,o.matrix)});g.add(im);
+ // trench mesh 3-L11TM
+ const tm=mat('#263238',{m:.3});
+ D.B.forEach(b=>{const c=(b.b[0]+b.b[1])/2,yy=D.base+CONST.tmChair+0.0055;[-0.1,0,0.1].forEach(o=>{const a0=b.a0+0.04,a1=b.a1-0.04;const A=b.axis==='x'?[a0,yy,c+o]:[c+o,yy,a0],B2=b.axis==='x'?[a1,yy,c+o]:[c+o,yy,a1];cyl(g,A,B2,0.0055,tm,6)});
+  for(let s=b.a0+CONST.tmLen-CONST.tmLap;s<b.a1-0.1;s+=CONST.tmLen-CONST.tmLap){const A=b.axis==='x'?[s,D.base+0.04,c]:[c,D.base+0.04,s];box(g,(b.axis==='x'?s:c-0.12),(b.axis==='x'?s+CONST.tmLap:c+0.12),D.base+0.045,D.base+0.07,(b.axis==='x'?c-0.12:s),(b.axis==='x'?c+0.12:s+CONST.tmLap),lm)}});
+ lab('steel',HOUSE.x0+5,D.base+0.1,HOUSE.z0+0.15,'3-L11TM, 500 laps');lab('steel',X1-0.5,D.sandTop+0.08,Z1-1,`Chairs ${CONST.chair*1000} grid, cover 50/36`);
+}
+function buildForms(g,D){const m=mat('#c49a6c'),t=0.035,lo=D.pad-0.02,hi=D.ffl+0.01;
+ box(g,HOUSE.x0-t,X1+t,lo,hi,HOUSE.z0-t,HOUSE.z0,m);box(g,HOUSE.x0-t,X1+t,lo,hi,Z1,Z1+t,m);box(g,HOUSE.x0-t,HOUSE.x0,lo,hi,HOUSE.z0,Z1,m);box(g,X1,X1+t,lo,hi,HOUSE.z0,Z1,m);
+ const rm=mat('#8d6e63'),w=D.r.rebW,top=D.ffl,rb=D.ffl-CONST.rebD;
+ box(g,HOUSE.x0,X1,rb,top,HOUSE.z0,HOUSE.z0+w,rm);box(g,HOUSE.x0,X1,rb,top,Z1-w,Z1,rm);box(g,HOUSE.x0,HOUSE.x0+w,rb,top,HOUSE.z0+w,Z1-w,rm);box(g,X1-w,X1,rb,top,HOUSE.z0+w,Z1-w,rm);
+ lab('forms',HOUSE.x0+3,D.ffl+0.05,HOUSE.z0,`Edge form to FFL ${D.ffl.toFixed(2)}, rebate ${CONST.rebD*1000}×${w*1000}`)}
+function buildGhost(g,D){const m=mat('#bdbdbd',{op:0.28,ds:true});const w=D.r.rebW;
+ box(g,HOUSE.x0+w,X1-w,D.sandTop,D.ffl,HOUSE.z0+w,Z1-w,m);
+ [[HOUSE.x0,X1,HOUSE.z0,HOUSE.z0+w],[HOUSE.x0,X1,Z1-w,Z1],[HOUSE.x0,HOUSE.x0+w,HOUSE.z0+w,Z1-w],[X1-w,X1,HOUSE.z0+w,Z1-w]].forEach(p=>box(g,p[0],p[1],D.sandTop,D.ffl-CONST.rebD,p[2],p[3],m));
+ D.B.forEach(b=>prism(g,b,D.base,D.sandTop,m));lab('ghost',7.5,D.ffl+0.05,26,`Future slab: FFL RL ${D.ffl.toFixed(2)}, 100 thick, N20 min`)}
+function buildClash(g,D){const R=runChecks(st.rev);R.clashes.forEach(c=>{const s=new THREE.Mesh(new THREE.SphereGeometry(0.22,16,10),new THREE.MeshBasicMaterial({color:0xff1744,transparent:true,opacity:.75}));s.position.set(c.x,Y(c.y),c.z);g.add(s);lab('clash',c.x,c.y+0.3,c.z,'CLASH: '+c.msg.split(' (')[0],true)})}
+const BUILD={ground:buildGround,services:buildServices,survey:buildSurvey,sediment:buildSediment,stockpile:buildStockpile,tests:buildTests,flow:buildFlow,plumb:buildPlumb,trench:buildTrench,termite:buildTermite,sand:buildSand,membrane:buildMembrane,steel:buildSteel,forms:buildForms,ghost:buildGhost,clash:buildClash};
+
+function rebuild(){
+ if(!ready)return;const D=derive(REVS[st.rev]);
+ Object.values(groups).forEach(g=>{scene.remove(g);g.traverse(o=>{o.geometry&&o.geometry.dispose()})});groups={};labels=[];
+ LAYERS.forEach(l=>{const g=new THREE.Group();g.userData.o=l.o;BUILD[l.id](g,D);groups[l.id]=g;scene.add(g)});
+ applyVis();applyClip();updateLabelsDom();
+}
+function visible(l){if(st.follow){if(l.id==='clash')return true;if(l.id==='stockpile')return st.step>=5;if(l.id==='tests')return st.step>=7&&st.step<=8;if(l.id==='flow')return st.step===8;return st.step>=l.s}return st.on[l.id]}
+function applyVis(){LAYERS.forEach(l=>{const g=groups[l.id];if(!g)return;g.visible=visible(l);g.position.y=st.exp*g.userData.o*0.9;const cb=$('L_'+l.id);if(cb)cb.checked=g.visible})}
+function buildCap(){if(groups.cap){scene.remove(groups.cap)}const g=new THREE.Group();groups.cap=g;scene.add(g);if(!(st.clip&&st.sec!=='off')||!ready)return;
+ const D=derive(REVS[st.rev]),stage=stageFor(st.step),long=st.sec==='long',p=st.secpos,base=48.4;
+ const pt=(sv,rl)=>long?new THREE.Vector3(p-0.002,Y(rl),sv):new THREE.Vector3(sv,Y(rl),p+0.002);
+ const band=(f0,f1,c)=>{const Q=[],J=[];let k=0;const s0=long?SITE.verge:0,s1=long?SITE.D:SITE.W;for(let sv=s0;sv<=s1+1e-6;sv+=0.1){const x=long?p:sv,z=long?sv:p;const a=f0(x,z),b=Math.max(a,f1(x,z));const A=pt(sv,a),B=pt(sv,b);Q.push(A.x,A.y,A.z,B.x,B.y,B.z);if(k){const q=2*(k-1);J.push(q,q+2,q+1,q+1,q+2,q+3)}k++}
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(Q,3));ge.setIndex(J);const m=new THREE.Mesh(ge,new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide}));m.userData.cap=1;g.add(m)};
+ const gnd=(x,z)=>z<0?NS(z):groundAt(x,z,D,stage);
+ band(()=>base,(x,z)=>Math.min(STRIP(x,z),gnd(x,z)),'#5b3b22');
+ band((x,z)=>STRIP(x,z),(x,z)=>gnd(x,z),'#c79d55');
+ if(stage==='natural')band((x,z)=>STRIP(x,z),(x,z)=>NS(z),'#3f5a2a');
+ g.position.y=0}
+function applyClip(){buildCap();const on=st.clip&&st.sec!=='off';clipPlane=st.sec==='long'?new THREE.Plane(new THREE.Vector3(-1,0,0),st.secpos):new THREE.Plane(new THREE.Vector3(0,0,1),-st.secpos);
+ scene.traverse(o=>{if(o.material&&!o.userData.cap){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.clippingPlanes=on?[clipPlane]:null;m.needsUpdate=true})}})}
+
+/* labels overlay */
+let labDom=[];
+function updateLabelsDom(){const L=$('labels');L.innerHTML='';labDom=labels.map(l=>{const d=document.createElement('div');d.className='lab'+(l.bad?' bad':'');d.textContent=l.text;L.appendChild(d);return d})}
+const v3=new THREE.Vector3();
+function placeLabels(){const W=$('view').clientWidth,H=$('view').clientHeight;labels.forEach((l,i)=>{const d=labDom[i];const g=groups[l.layer];const ly=LAYERS.find(q=>q.id===l.layer);const showL=st.labels==='all'||(st.labels==='step'&&(l.layer==='clash'||ly.s===st.step||(st.step<=1&&l.layer==='ground')||(l.layer==='tests'&&st.step===7)||(l.layer==='flow'&&st.step===8)||(l.layer==='ghost'&&st.step===15)));if(!showL||!g||!g.visible){d.style.display='none';return}
+ v3.set(l.x,Y(l.rl)+g.position.y,l.z);if(st.clip&&st.sec!=='off'&&clipPlane.distanceToPoint(v3)<0){d.style.display='none';return}v3.project(camera);if(v3.z>1||v3.x<-1.05||v3.x>1.05||v3.y<-1.05||v3.y>1.05){d.style.display='none';return}
+ d.style.display='block';d.style.left=((v3.x+1)/2*W)+'px';d.style.top=((1-v3.y)/2*H)+'px'})}
+
+/* simple orbit controls */
+const cam={t:new THREE.Vector3(7.5,1.2,16),r:34,th:-2.35,ph:0.95};
+function setCam(){const {t,r,th,ph}=cam;camera.position.set(t.x+r*Math.sin(ph)*Math.cos(th),t.y+r*Math.cos(ph),t.z+r*Math.sin(ph)*Math.sin(th));camera.lookAt(t)}
+const PRE={iso:{t:[7.5,1.2,16],r:34,th:-2.35,ph:0.95},plan:{t:[7.5,0,17],r:46,th:-Math.PI/2,ph:0.02},front:{t:[7.5,1.3,8],r:20,th:-Math.PI/2,ph:1.25},side:{t:[7.5,1.2,15],r:24,th:0.0,ph:1.3}};
+function preset(k){const p=PRE[k];cam.t.set(...p.t);cam.r=p.r;cam.th=p.th;cam.ph=p.ph;setCam()}
+function initControls(el){let drag=null;const pts=new Map();
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={b:e.button,x:e.clientX,y:e.clientY,sh:e.shiftKey}});
+ el.addEventListener('pointermove',e=>{if(!drag||!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);const dx=e.clientX-p[0],dy=e.clientY-p[1];
+  if(pts.size===2){const [a,b]=[...pts.values()];const d0=Math.hypot(a[0]-b[0],a[1]-b[1]);pts.set(e.pointerId,[e.clientX,e.clientY]);const [c,d]=[...pts.values()];const d1=Math.hypot(c[0]-d[0],c[1]-d[1]);cam.r=Math.max(3,Math.min(120,cam.r*d0/d1))}
+  else if(drag.b===2||drag.sh){const s=cam.r*0.0016;const fw=new THREE.Vector3(Math.cos(cam.th),0,Math.sin(cam.th)),rt=new THREE.Vector3(-Math.sin(cam.th),0,Math.cos(cam.th));cam.t.addScaledVector(rt,dx*s).addScaledVector(fw,dy*s)}
+  else{cam.th+=dx*0.006;cam.ph=Math.max(0.02,Math.min(1.55,cam.ph-dy*0.006))}
+  if(pts.size!==2)pts.set(e.pointerId,[e.clientX,e.clientY]);setCam()});
+ const up=e=>{pts.delete(e.pointerId);if(!pts.size)drag=null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ el.addEventListener('wheel',e=>{e.preventDefault();cam.r=Math.max(3,Math.min(120,cam.r*(1+Math.sign(e.deltaY)*0.1)));setCam()},{passive:false});
+ el.addEventListener('contextmenu',e=>e.preventDefault())}
+
+/* 2D section */
+function drawSection(){
+ const svg=$('secsvg');const W=svg.clientWidth||340,H=svg.clientHeight||260;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ if(st.sec==='off'){svg.innerHTML=`<text x="12" y="24" font-size="14" fill="currentColor">Section off</text>`;$('secinfo').textContent='';return}
+ const D=derive(REVS[st.rev]),stage=stageFor(st.step),long=st.sec==='long';const p=st.secpos;
+ const s0=long?-2:0,s1=long?32:SITE.W, rl0=48.9,rl1=51.2,VE=5;
+ const pl=36,pr=8,pt=8,pb=22;const sx=v=>pl+(v-s0)/(s1-s0)*(W-pl-pr);const hscale=(W-pl-pr)/(s1-s0);const sy=rl=>H-pb-(rl-rl0)*hscale*VE;
+ const yfit=Math.min(1,(H-pt-pb)/((rl1-rl0)*hscale*VE));const sy2=rl=>H-pb-(rl-rl0)*hscale*VE*yfit;
+ const at=(s,f)=>long?f(p,s):f(s,p);const path=(f,step=0.05)=>{let d='';for(let s=s0;s<=s1+1e-6;s+=step){const h=at(s,f);d+=(d?'L':'M')+sx(s).toFixed(1)+','+sy2(h).toFixed(1)}return d};
+ let o='';const txt=(x,y,t,c='currentColor',a='start')=>o+=`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="11" fill="${c}" text-anchor="${a}">${t}</text>`;
+ for(let rl=49.0;rl<=51.01;rl+=0.5){const y=sy2(rl);o+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#8884" stroke-width="0.5"/>`;txt(2,y+4,rl.toFixed(1))}
+ o+=`<path d="${path((x,z)=>NS(z))}" fill="none" stroke="#5f8a3e" stroke-dasharray="4 3" stroke-width="1.2"/>`;
+ if(stage!=='natural')o+=`<path d="${path((x,z)=>STRIP(x,z))}" fill="none" stroke="#8a5a35" stroke-dasharray="2 2"/>`;
+ o+=`<path d="${path((x,z)=>z<0?NS(z):groundAt(x,z,D,stage))}" fill="none" stroke="#b5652b" stroke-width="2"/>`;
+ // house elements if cut passes the house
+ const inH=long?(p>=HOUSE.x0&&p<=X1):(p>=HOUSE.z0&&p<=Z1);
+ const ha=long?HOUSE.z0:HOUSE.x0,hb=long?Z1:X1;
+ if(inH&&st.step>=10){D.B.forEach(b=>{const along=b.axis===(long?'z':'x');const pos=p;
+   if(along){if(Math.abs(pos-(b.b[0]+b.b[1])/2)<0.2){o+=`<rect x="${sx(b.a0)}" y="${sy2(D.sandTop)}" width="${sx(b.a1)-sx(b.a0)}" height="${sy2(D.base)-sy2(D.sandTop)}" fill="#3b2a1c88"/>`}}
+   else if(pos>=b.a0&&pos<=b.a1){const P=[[b.b[0],D.base],[b.b[1],D.base],[b.t[1],D.sandTop],[b.t[0],D.sandTop]];o+=`<polygon points="${P.map(q=>sx(q[0]).toFixed(1)+','+sy2(q[1]).toFixed(1)).join(' ')}" fill="${st.step>=15?'#9e9e9e':'#3b2a1c'}" opacity="0.85"/>`}})}
+ if(inH&&st.step>=12)o+=`<rect x="${sx(ha)}" y="${sy2(D.sandTop)}" width="${sx(hb)-sx(ha)}" height="${Math.max(1,sy2(D.pad)-sy2(D.sandTop))}" fill="#e8d6a0"/>`;
+ if(inH&&st.step>=13)o+=`<line x1="${sx(ha)}" x2="${sx(hb)}" y1="${sy2(D.sandTop)}" y2="${sy2(D.sandTop)}" stroke="#ff8f00" stroke-width="1.5"/>`;
+ if(inH&&st.step>=14)o+=`<line x1="${sx(ha+0.05)}" x2="${sx(hb-0.05)}" y1="${sy2(D.sandTop+0.057)}" y2="${sy2(D.sandTop+0.057)}" stroke="#455a64" stroke-width="1" stroke-dasharray="3 2"/>`;
+ if(inH&&st.step>=15)o+=`<rect x="${sx(ha)}" y="${sy2(D.ffl)}" width="${sx(hb)-sx(ha)}" height="${sy2(D.sandTop)-sy2(D.ffl)}" fill="#9e9e9e55" stroke="#757575"/>`;
+ if(inH){txt(sx(ha)+2,sy2(D.ffl)-4,`FFL ${D.ffl.toFixed(2)}`);txt(sx(hb)-2,sy2(D.pad)+12,`pad ${D.pad.toFixed(2)}`,'currentColor','end');if(st.step>=10)txt(sx((ha+hb)/2),sy2(D.base)+12,`beam base ${D.base.toFixed(2)}`,'currentColor','middle')}
+ // drains
+ if(st.step>=9){let nl=0;D.drains.forEach(d=>{for(let i=1;i<d.P.length;i++){const a=d.P[i-1],b=d.P[i];const ca=long?a.x:a.z,cb=long?b.x:b.z,sa=long?a.z:a.x,sb=long?b.z:b.x;
+   if(Math.abs(ca-p)<0.06&&Math.abs(cb-p)<0.06){o+=`<line x1="${sx(sa)}" x2="${sx(sb)}" y1="${sy2(a.inv+0.055)}" y2="${sy2(b.inv+0.055)}" stroke="#607d8b" stroke-width="3"/>`;txt(sx(Math.min(sa,sb))+8,sy2(sa<sb?a.inv:b.inv)-10,`IL ${(sa<sb?a.inv:b.inv).toFixed(2)}`,'#607d8b')}
+   else if((ca-p)*(cb-p)<=0&&ca!==cb){const t=(p-ca)/(cb-ca),s=sa+t*(sb-sa),inv=a.inv+t*(b.inv-a.inv);o+=`<circle cx="${sx(s)}" cy="${sy2(inv+0.055)}" r="4" fill="#607d8b"/>`;nl++;txt(sx(s)+5,sy2(inv)+(nl%2?14:-10),`${d.id} ${inv.toFixed(2)}`,'#607d8b')}}});
+  D.risers.forEach(r=>{const c=long?r.x:r.z,s=long?r.z:r.x;if(Math.abs(c-p)<0.12)o+=`<line x1="${sx(s)}" x2="${sx(s)}" y1="${sy2(r.inv)}" y2="${sy2(D.ffl+0.3)}" stroke="#90a4ae" stroke-width="3"/>`})}
+ txt(W-pr,14,long?`distance from front boundary (m), x = ${p.toFixed(2)}`:`distance across lot (m), z = ${p.toFixed(2)}`,'currentColor','end');
+ for(let s=Math.ceil(s0/5)*5;s<=s1;s+=5){o+=`<line x1="${sx(s)}" x2="${sx(s)}" y1="${H-pb}" y2="${H-pb+4}" stroke="currentColor"/>`;txt(sx(s),H-pb+14,s,'currentColor','middle')}
+ svg.innerHTML=o;$('secinfo').textContent=long?`Long section at x = ${p.toFixed(2)} m (house spans x ${HOUSE.x0}–${X1})`:`Cross-section at z = ${p.toFixed(2)} m (house spans z ${HOUSE.z0}–${Z1})`;
+}
+
+/* UI */
+function renderCard(){const s=STEPS[st.step-1];$('stepno').textContent=`Step ${st.step} / 15`;
+ $('card').innerHTML=`<h3>${st.step}. ${s.t}</h3><dl><dt>What and why</dt><dd>${s.why}</dd><dt>Key numbers</dt><dd>${s.num}</dd></dl><dl><dt>Who</dt><dd>${s.who}</dd><dt>Connects to next</dt><dd>${s.next}</dd><dd class="stop"><b>STOP:</b> ${s.stop}</dd></dl>`}
+function renderChecks(){const R=runChecks(st.rev);const n=R.out.filter(o=>!o.info&&!o.sub),f=n.filter(o=>!o.ok).length;
+ $('checks').innerHTML=`<div class="sum" style="color:${f?'var(--bad)':'var(--ok)'}">${REVS[st.rev].label}: ${f?f+' check(s) fail':'all '+n.length+' checks pass'}</div><ul>${R.out.map(o=>`<li class="${o.info?'info':o.ok?'ok':'no'}"${o.sub?' style="margin-left:14px"':''}>${o.msg} <span class="small">${o.ref}</span></li>`).join('')}</ul>`}
+function buildLayerUI(){$('layers').innerHTML=LAYERS.map(l=>`<label><input type="checkbox" id="L_${l.id}" checked><span class="sw" style="background:${l.c}"></span>${l.n}</label>`).join('');
+ LAYERS.forEach(l=>$('L_'+l.id).addEventListener('change',e=>{st.follow=false;$('follow').checked=false;LAYERS.forEach(q=>st.on[q.id]=$('L_'+q.id).checked);applyVis()}))}
+function setStep(n){st.step=Math.max(1,Math.min(15,n));$('step').value=st.step;renderCard();rebuild();drawSection()}
+function setRev(k){st.rev=k;$('bR1').setAttribute('aria-pressed',k==='R1');$('bR2').setAttribute('aria-pressed',k==='R2');renderChecks();rebuild();drawSection()}
+
+$('step').addEventListener('input',e=>setStep(+e.target.value));$('prev').onclick=()=>setStep(st.step-1);$('next').onclick=()=>setStep(st.step+1);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')setStep(st.step+1);if(e.key==='ArrowLeft')setStep(st.step-1)});
+$('bR1').onclick=()=>setRev('R1');$('bR2').onclick=()=>setRev('R2');
+$('exp').addEventListener('input',e=>{st.exp=+e.target.value;applyVis()});
+$('ve').addEventListener('input',e=>{st.ve=+e.target.value;$('vev').textContent=st.ve+'×';rebuild()});
+$('secmode').addEventListener('change',e=>{st.sec=e.target.value;const s=$('secpos');if(st.sec==='cross'){s.max=15;st.secpos=Math.min(st.secpos,15);if(st.secpos<0.5)st.secpos=11.5}else{s.max=40}s.value=st.secpos;applyClip();drawSection()});
+$('secpos').addEventListener('input',e=>{st.secpos=+e.target.value;applyClip();drawSection()});
+$('clip3d').addEventListener('change',e=>{st.clip=e.target.checked;applyClip()});
+$('follow').addEventListener('change',e=>{st.follow=e.target.checked;applyVis()});
+$('lbl').onclick=()=>{st.labels=st.labels==='step'?'all':st.labels==='all'?'off':'step';$('lbl').textContent='Labels: '+(st.labels==='step'?'this step':st.labels)};
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>preset(b.dataset.cam));
+new ResizeObserver(()=>drawSection()).observe($('secsvg'));
+
+buildLayerUI();renderCard();renderChecks();drawSection();
+
+function init3D(){
+ if(!window.THREE){$('load').textContent='3D engine did not load. The checks and section still work.';return}
+ const el=$('view');renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.localClippingEnabled=true;el.appendChild(renderer.domElement);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x20231f);camera=new THREE.PerspectiveCamera(40,1,0.1,500);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x554433,0.75));const sun=new THREE.DirectionalLight(0xffffff,0.75);sun.position.set(-20,40,-10);scene.add(sun);
+ const resize=()=>{const w=el.clientWidth,h=el.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(el);resize();
+ initControls(renderer.domElement);preset('iso');ready=true;$('load').remove();rebuild();
+ (function loop(){renderer.render(scene,camera);placeLabels();requestAnimationFrame(loop)})();
+}
+init3D();
+window.NSW={nanReport:()=>{const o=[];Object.entries(groups).forEach(([k,g])=>g.traverse(m=>{const a=m.geometry&&m.geometry.attributes.position;if(a&&[...a.array].some(v=>!isFinite(v)))o.push(k+':'+m.geometry.type)}));return o},runChecks,derive,REVS,setStep,setRev,preset,st,applyClip,applyVis,drawSection,STEPS,
+ setView:(o)=>{Object.assign(st,o);if('ve' in o)rebuild();applyVis();applyClip();drawSection()},graded,platform,STRIP,NS};
+}
+</script>
+</body>
+</html>
