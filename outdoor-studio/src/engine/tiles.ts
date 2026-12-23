@@ -85,18 +85,19 @@ export function cutList(l: Layout): CutGroup[] {
   return [...m.values()].sort((a, b) => +a.shaped - +b.shaped || b.w * b.h - a.w * a.h).map(({ ps, ...g }, i) => { g.mark = mark(i); ps.forEach((p) => (p.mark = g.mark)); return g })
 }
 
-export interface Option { w: number; h: number; ox: number; oy: number; pattern: Project['tile']['pattern']; pieces: number; cuts: number; narrow: number; tiles: number }
+export interface Option { w: number; h: number; ox: number; oy: number; pattern: Project['tile']['pattern']; pieces: number; cuts: number; narrow: number; tiles: number; edge: number }
 /** Searches start positions for both tile directions. Yields progress so the page stays responsive. */
-export function* optimise(region: Region[], origin: Pt, t: Project['tile']): Generator<number, Option[]> {
+export function* optimise(region: Region[], origin: Pt, t: Project['tile'], goal: 'fewest' | 'widest' = 'fewest'): Generator<number, Option[]> {
   const out: Option[] = [], dirs = t.w === t.h ? [[t.w, t.h]] : [[t.w, t.h], [t.h, t.w]]
-  const score = (o: Omit<Option, 'tiles'>) => o.narrow * 1000 + o.pieces + o.cuts * 0.1
+  const score = (o: Omit<Option, 'tiles'>) => o.narrow * 1000 + (goal === 'widest' ? -o.edge : 0) + (o.pieces + o.cuts * 0.1) * (goal === 'widest' ? 0.01 : 1)
+  const better = (a: Option, b: Option) => a.narrow - b.narrow || (goal === 'widest' ? b.edge - a.edge : 0) || a.tiles - b.tiles || a.cuts - b.cuts
   let n = 0
   for (const [w, h] of dirs) {
     const seen = new Map<string, any>()
     const test = (ox: number, oy: number) => {
       ox = ((ox % (w + t.joint)) + w + t.joint) % (w + t.joint); oy = ((oy % (h + t.joint)) + h + t.joint) % (h + t.joint)
       const k = ox + ',' + oy
-      if (!seen.has(k)) { const l = layout(region, origin, { ...t, w, h, ox, oy }); seen.set(k, { w, h, ox, oy, pattern: t.pattern, pieces: l.pieces.length, cuts: l.cut + l.shaped, narrow: l.narrow, l }) }
+      if (!seen.has(k)) { const l = layout(region, origin, { ...t, w, h, ox, oy }); seen.set(k, { w, h, ox, oy, pattern: t.pattern, pieces: l.pieces.length, cuts: l.cut + l.shaped, narrow: l.narrow, edge: Math.round(l.pieces.reduce((s, q) => Math.min(s, q.w, q.h), Math.min(w, h))), l }) }
       return seen.get(k)
     }
     if (t.w === w) test(t.ox, t.oy)
@@ -111,10 +112,10 @@ export function* optimise(region: Region[], origin: Pt, t: Project['tile']): Gen
     }
     const top = [...seen.values()].sort((a, b) => score(a) - score(b)).slice(0, 12)
       .map(({ l, ...o }) => ({ ...o, tiles: l.full + packCuts(l.pieces, w, h, t.kerf, t.turnOffcuts).length }))
-      .sort((a, b) => a.narrow - b.narrow || a.tiles - b.tiles || a.cuts - b.cuts)
+      .sort(better)
     out.push(top[0])
   }
-  return out.sort((a, b) => a.narrow - b.narrow || a.tiles - b.tiles || a.cuts - b.cuts)
+  return out.sort(better)
 }
 
 /** A point on the tile itself for its mark, clear of any opening in the middle. */

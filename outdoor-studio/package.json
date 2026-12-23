@@ -1,13 +1,13 @@
 {
   "name": "outdoor-design-studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Prompt and drag to design pool surrounds and paving, with layers, cuts, levels, quantities and drawings",
   "directories": {
     "test": "tests"
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "esbuild tests/engine.test.ts --bundle --platform=node --format=esm --outfile=dist/engine.test.mjs --log-level=warning && node --test dist/engine.test.mjs",
+    "test": "node tests/run.mjs",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],

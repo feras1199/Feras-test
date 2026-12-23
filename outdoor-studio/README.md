@@ -1,33 +1,32 @@
 # Outdoor design studio
 
-A browser prototype for pool surrounds and outdoor paving. Type a request or drag the plan, and one project model updates the 2D plan, layered 3D view, drawing sheets, cutting list, levels, drainage and quantities.
+One page that turns a sentence, a drag or a typed size into a coordinated 2D plan, 3D model, drawing set, quantities and build sequence for pool surrounds, paving and simple single-storey houses. Preliminary design only: nothing it makes is ready for construction.
 
-**Preliminary design only. Nothing here is checked against Australian Standards or approved for construction.**
+## Run it
 
     npm install
-    npm run build        # writes dist/index.html, one file that opens in a browser
+    npm run build        # makes dist/index.html, open it in a browser
     npm test             # calculation tests
-    node tests/browser.cjs dist/check       # drives the page (needs Playwright)
-    python3 tests/check_exports.py dist/check   # reads the saved PDF, DXF and Excel files
+    npm run typecheck
+    node tests/browser.cjs dist/check          # drives the page, or add one part: edit build house files ai sizes
+    python3 tests/check_exports.py dist/check  # reads PDF, DXF and Excel (ezdxf openpyxl pypdf)
+    python3 tests/check_ifc.py dist            # reads IFC (ifcopenshell)
 
-## Layout
+## How it fits together
 
-- `src/engine/`: the model and all calculations. No screen code, so it can move into another editor.
-- `src/engine/commands.ts`: the only way designs change. A batch works completely or changes nothing.
-- `src/ai.ts`: asks Claude for commands when the page is hosted on claude.ai. Elsewhere `parse.ts` reads plain sentences.
-- `src/sheets.ts`, `src/exports.ts`: A3 sheets, PDF, DXF (R12, mm) and Excel.
+- `src/engine/` is the project model and all maths. It never touches the page, the network or AI.
+  `model` project data, `commands` every allowed change, `calc` quantities and checks, `tiles` layout, cuts and best start,
+  `ground` spot levels and DXF outlines, `house` rooms, walls, doors and layout search, `stages` build sequence, `parse` plain sentences.
+- `src/ui/` is the screen, `src/view3d.ts` the 3D view, `src/sheets*.ts` the A3 sheets, `src/exports.ts` PDF, DXF and Excel, `src/ifc.ts` IFC4, `src/load.ts` opening saved files.
+- AI only proposes commands. A batch is applied whole or refused whole, shown as a preview, and undone in one step.
 
-## How it calculates
+## Limits
 
-- Fall "away from the pool" drops by distance from the coping. A one-way fall is a flat plane.
-- With a flat slab, screed is thickest at the high side and never thinner than the minimum entered.
-- Offcut reuse uses straight cuts and a saw blade allowance. It is a good plan, not a proven minimum. Notched pieces each take their full bounding size.
-- Openings inside a tile (posts, sleeves) are taken out of its area and make it a cut tile.
-- "Find best start" searches a set of start positions, so a slightly better one may exist.
-- Material rates multiply order quantities. Labour rates multiply net quantities. Blank rates stay blank.
+- Structure, drainage capacity, pipe sizes, circuits, fire, energy, access and planning rules are not checked.
+- Retaining walls, steps, pipes and house services are positions and quantities, not designs.
+- Houses are single storey, on a rectangle, with straight walls. Roofs are gable, hip, skillion or flat.
+- Cut and fill is sampled on a grid, covers paving only (not the pool or house), and is a guess outside the entered levels.
+- Curved DXF sides are straightened on import. RVT files cannot be written; use IFC.
+- No finished job has been compared with these quantities yet.
 
-## Not included
-
-Pool shell and equipment, fencing checks, structural and geotechnical design, reinforcement and joints, drain and pipe sizing, circuit design, uneven existing ground, houses with rooms, IFC or Revit files.
-
-Placeholders to replace for each job: 150 mm/h rain, 75 mm screed limit, 1.25 compaction and bulking, waste and breakage percentages.
+Do not commit real client data, rates or addresses. This repository is public.
