@@ -8,7 +8,7 @@ export interface TileSpec { w: number; h: number; joint: number; pattern: 'grid'
 function hasNarrowPart(poly: Pt[], min: number) {
   const back = offset(poly, -(min / 2 - 0.05)).flatMap((p) => offset(p, min / 2 - 0.05))
   const kept = back.length ? regionArea(intersection([poly], back)) : 0
-  return polyArea(poly) - kept > polyArea(poly) * 0.02
+  return polyArea(poly) - kept > 100 // mm2, so a small corner notch still counts
 }
 /** Lays tiles from the start corner of the outline and clips them to the paving region. */
 export function layout(region: Region[], origin: Pt, t: TileSpec): Layout {
@@ -100,6 +100,9 @@ export function* optimise(region: Region[], origin: Pt, t: Project['tile']): Gen
     if (t.w === w) test(t.ox, t.oy)
     const nx = 10, ny = 8
     for (let i = 0; i < nx; i++) { for (let j = 0; j < ny; j++) test(Math.round((i * w) / nx), Math.round((j * h) / ny)); yield ++n / (dirs.length * (nx + 2)) }
+    // Fine steps along each axis from the plain corner start, which a coarse grid can jump over.
+    for (let x = 20; x < w; x += 20) test(x, 0)
+    for (let y = 20; y < h; y += 20) test(0, y)
     for (let pass = 0; pass < 2; pass++) {
       for (const c of [...seen.values()].sort((a, b) => score(a) - score(b)).slice(0, 2)) for (const dx of [-20, 0, 20]) for (const dy of [-20, 0, 20]) test(c.ox + dx, c.oy + dy)
       yield ++n / (dirs.length * (nx + 2))
