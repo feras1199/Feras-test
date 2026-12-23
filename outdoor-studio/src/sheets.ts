@@ -1,6 +1,7 @@
 // Drawing sheets: one list of shapes per sheet in paper millimetres (A3 landscape), used for both screen and PDF.
 import type { Result } from './engine/calc'
 import { bounds, centroid, dist, inRegion, paths, type Pt } from './engine/geometry'
+import { markAt } from './engine/tiles'
 import { ELEMENTS, layer, type Project, type Subject, SUBJECTS } from './engine/model'
 export type Prim =
   | { k: 'path'; d: Pt[][]; close?: boolean; stroke?: string; fill?: string; w?: number; dash?: number[] }
@@ -47,7 +48,7 @@ export function sheets(p: Project, r: Result): Sheet[] {
   const plan = (o: { fill?: boolean; items?: boolean; label?: boolean } = {}): Prim[] => {
     const q: Prim[] = []
     if (r.paving.length) q.push(poly(paths(r.paving), { fill: o.fill === false ? undefined : STONE, w: 0.18 }))
-    for (const i of p.items) if (ELEMENTS[i.type].kind === 'area') { const c = P(centroid([{ outer: i.pts, holes: [] }])), z = bounds(i.pts), rot = z.h > z.w * 1.3 ? -90 : 0; q.push(poly([i.pts], { fill: { garden: '#dfe9d6', deck: '#e8d5c2', house: '#e7e9ea' }[i.type as 'garden'], w: i.type === 'house' ? 0.5 : 0.25 })); if (o.label !== false && Math.max(z.w, z.h) / sc > 14 && Math.min(z.w, z.h) / sc > 4) q.push(text(c[0] + (rot ? 1 : 0), c[1] + (rot ? 0 : 1), ELEMENTS[i.type].name, 2.8, { a: 'middle', rot })) }
+    for (const i of p.items) if (ELEMENTS[i.type].kind === 'area') { const c = P(centroid([{ outer: i.pts, holes: [] }])), z = bounds(i.pts), rot = z.h > z.w * 1.3 ? -90 : 0; q.push(poly([i.pts], { fill: { garden: '#dfe9d6', deck: '#e8d5c2', house: '#e7e9ea', post: '#4d565b' }[i.type as 'garden'], w: i.type === 'house' ? 0.5 : 0.25 })); if (o.label !== false && Math.max(z.w, z.h) / sc > 14 && Math.min(z.w, z.h) / sc > 4) q.push(text(c[0] + (rot ? 1 : 0), c[1] + (rot ? 0 : 1), ELEMENTS[i.type].name, 2.8, { a: 'middle', rot })) }
     if (r.coping.length) q.push(poly(paths(r.coping), { fill: '#ffffff', w: 0.25 }))
     if (r.pool) { q.push(poly([r.pool], { fill: WATER, w: 0.4 })); if (o.label !== false) { const c = P([p.pool!.x + p.pool!.w / 2, p.pool!.y + p.pool!.h / 2]); q.push(text(c[0], c[1], 'Pool', 4, { a: 'middle', b: true })) } }
     q.push(poly([p.outline], { w: 0.55 }))
@@ -71,14 +72,14 @@ export function sheets(p: Project, r: Result): Sheet[] {
     S.push({ no: 'L-101', title: 'Site and set-out plan', scale, prims: q }) }
 
   { const q = [...base(p, 'L-102', 'Paving layout and cutting list', scale), ...plan({ fill: false, label: false })]
-    const by = (f: (t: any) => boolean, fill: string) => { const d = r.layout.pieces.filter(f).map((t) => t.poly); if (d.length) q.push(poly(d, { fill, w: 0.1 })) }
+    const by = (f: (t: any) => boolean, fill: string) => { const d = r.layout.pieces.filter(f).flatMap((t) => [t.poly, ...t.holes]); if (d.length) q.push(poly(d, { fill, w: 0.1 })) }
     by((t) => t.kind === 'full', STONE); by((t) => t.kind !== 'full' && !t.narrow, '#ddc59d'); by((t) => t.narrow, '#f5a37c')
-    for (const t of r.layout.pieces) if (t.mark) { const c = P(centroid([{ outer: t.poly, holes: [] }])), z = Math.min(t.w, t.h) / sc; if (z >= 1.1) q.push(text(c[0], c[1] + 0.6, t.mark, Math.min(2.2, Math.max(1.3, z * 0.8)), { a: 'middle' })) }
+    for (const t of r.layout.pieces) if (t.mark) { const c = P(markAt(t)), z = Math.min(t.w, t.h) / sc; if (z >= 1.1) q.push(text(c[0], c[1] + 0.6, t.mark, Math.min(2.2, Math.max(1.3, z * 0.8)), { a: 'middle' })) }
     q.push(poly([p.outline], { w: 0.55 }))
     const s0 = P([out.x0, out.y0]); q.push({ k: 'dot', x: s0[0], y: s0[1], r: 1.4, stroke: ORANGE, fill: '#ffffff' })
     const cuts = r.cuts.slice(0, 24); q.push(...side([[`Tile`, `${p.tile.w} x ${p.tile.h}, ${p.tile.joint} mm joint`], ['Start shift from marked corner', `${p.tile.ox}, ${p.tile.oy} mm`], ['Whole tiles', String(r.layout.full)], ['Cut pieces', String(r.layout.cut + r.layout.shaped)], [`Narrower than ${p.tile.minCut} mm`, String(r.layout.narrow)], ['Tiles used, offcuts reused', String(r.tilesReuse)], [`Order with ${p.tile.breakage}% breakage`, String(r.tilesOrder)]], 18, 'Tiles'), text(SIDE, 68, 'Cutting list (mm)', 3.6, { b: true }))
     cuts.forEach((c, i) => q.push(text(SIDE, 75 + i * 5.6, c.mark, 2.8, { b: true }), text(SIDE + 14, 75 + i * 5.6, `${c.w} x ${c.h}${c.shaped ? ' shaped' : ''}`, 2.8, { c: c.narrow ? ORANGE : INK }), text(408, 75 + i * 5.6, `${c.count} off`, 2.8, { a: 'end' })))
-    if (r.cuts.some((c) => c.shaped)) q.push(text(SIDE, 222, 'Shaped pieces show their overall size. Take the', 2.4, { c: GREY }), text(SIDE, 226, 'notch from the plan or from site.', 2.4, { c: GREY }))
+    if (r.cuts.some((c) => c.shaped)) q.push(text(SIDE, 222, 'Shaped pieces show their overall size. Take the', 2.4, { c: GREY }), text(SIDE, 226, 'notch or opening from the plan or site.', 2.4, { c: GREY }))
     if (r.cuts.length > 24) q.push(text(SIDE, 75 + 24 * 5.6, `${r.cuts.length - 24} more sizes are in the Excel file`, 2.5, { c: GREY }))
     S.push({ no: 'L-102', title: 'Paving layout and cutting list', scale, prims: q }) }
 

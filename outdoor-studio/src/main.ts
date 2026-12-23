@@ -55,7 +55,7 @@ function drawPlan() {
   P.push(`<path class="grid" d="${grid.join('')}"/>`)
   for (const i of p.items) if (ELEMENTS[i.type].kind === 'area') P.push(`<path class="a-${i.type} hit${sel === i.id ? ' sel' : ''}" data-h="item:${esc(i.id)}" d="${d([i.pts])}"/>`)
   P.push(`<path class="joint" d="${d(paths(r.paving))}"/>`)
-  const T = r.layout.pieces, g = (f: (t: any) => boolean, c: string) => { const q = T.filter(f); if (q.length) P.push(`<path class="${c}" d="${d(q.map((t) => t.poly))}"/>`) }
+  const T = r.layout.pieces, g = (f: (t: any) => boolean, c: string) => { const q = T.filter(f); if (q.length) P.push(`<path class="${c}" d="${d(q.flatMap((t) => [t.poly, ...t.holes]))}"/>`) }
   g((t) => t.kind === 'full', 't-full'); g((t) => t.kind !== 'full' && !t.narrow, 't-cut'); g((t) => t.narrow, 't-narrow')
   if (r.coping.length) P.push(`<path class="coping" d="${d(paths(r.coping))}"/>`)
   if (r.pool) { P.push(`<path class="pool hit${sel === 'pool' ? ' sel' : ''}" data-h="pool" d="${d([r.pool])}"/>`); const c: Pt = [p.pool!.x + p.pool!.w / 2, p.pool!.y + p.pool!.h / 2]; P.push(label([c[0], c[1] + 9 * k], 'Pool', 'on-pool b', 0, 16), label([c[0], c[1] - 10 * k], `${num(p.pool!.w / 1000)} x ${num(p.pool!.h / 1000)} m`, 'on-pool')) }
@@ -64,12 +64,14 @@ function drawPlan() {
     if (kind === 'line') P.push(`<path class="grab" data-h="item:${esc(i.id)}" d="${d([i.pts], false)}"/><path class="l-${i.type}${on}" d="${d([i.pts], false)}"/>`)
     else if (kind === 'point') P.push(`<circle class="p-${i.type} hit${on}" data-h="item:${esc(i.id)}" cx="${i.pts[0][0]}" cy="${-i.pts[0][1]}" r="${11 * k}"/>`, label(i.pts[0], { light: 'L', outlet: 'P', tap: 'T' }[i.type as 'light'] || '', 'pt b', 0, 12))
     else { const q = bounds(i.pts), rot = q.h > q.w * 1.3 ? -90 : 0; if (Math.max(q.w, q.h) / k > 75 && Math.min(q.w, q.h) / k > 14) P.push(label(centroid([{ outer: i.pts, holes: [] }]), ELEMENTS[i.type].name, 'it', rot)) } }
+  for (const i of p.items) if (i.type === 'post') { const c = centroid([{ outer: i.pts, holes: [] }]); P.push(`<circle class="grab0" data-h="item:${esc(i.id)}" cx="${c[0]}" cy="${-c[1]}" r="${16 * k}"/>`) }
   p.outline.forEach((a, i) => { const b = p.outline[(i + 1) % p.outline.length], l = dist(a, b); if (l / k < 46) return; const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = signed(p.outline) > 0 ? 1 : -1, n: Pt = [((b[1] - a[1]) / l) * s, (-(b[0] - a[0]) / l) * s]; let rot = (-Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI; if (rot > 89.9 || rot < -90.1) rot -= 180 * Math.sign(rot)
     P.push(label([m[0] + n[0] * 20 * k, m[1] + n[1] * 20 * k], `${num(l / 1000)} m`, 'dim', rot)) })
   if (!project.locks.includes('outline')) {
     p.outline.forEach((a, i) => { const b = p.outline[(i + 1) % p.outline.length]; P.push(`<circle class="mid" data-h="e:${i}" cx="${(a[0] + b[0]) / 2}" cy="${-(a[1] + b[1]) / 2}" r="${6 * k}"/>`) })
     p.outline.forEach((a, i) => P.push(`<circle class="grab0" data-h="v:${i}" cx="${a[0]}" cy="${-a[1]}" r="${20 * k}"/><circle class="vert${sel === 'v:' + i ? ' sel' : ''}" cx="${a[0]}" cy="${-a[1]}" r="${7 * k}"/>`)) }
-  const s = p.items.find((i) => i.id === sel); if (s && ELEMENTS[s.type].kind !== 'point') s.pts.forEach((a, i) => P.push(`<circle class="grab0" data-h="iv:${i}" cx="${a[0]}" cy="${-a[1]}" r="${18 * k}"/><circle class="vert item" cx="${a[0]}" cy="${-a[1]}" r="${6 * k}"/>`))
+  const s = p.items.find((i) => i.id === sel); if (s && ELEMENTS[s.type].kind !== 'point' && !(s.type === 'post' && bounds(s.pts).w / k < 60)) // zoom in to resize a post
+    s.pts.forEach((a, i) => P.push(`<circle class="grab0" data-h="iv:${i}" cx="${a[0]}" cy="${-a[1]}" r="${18 * k}"/><circle class="vert item" cx="${a[0]}" cy="${-a[1]}" r="${6 * k}"/>`))
   svg.innerHTML = P.join('')
 }
 const signed = (o: Pt[]) => o.reduce((s, a, i) => { const b = o[(i + 1) % o.length]; return s + a[0] * b[1] - b[0] * a[1] }, 0)

@@ -54,12 +54,12 @@ export class View3D {
     const d0 = r.drop, flat = p.levels.slab === 'flat', full = T('tile') + T('adhesive') + T('screed')
     const slabTop: H = (q) => (flat ? r.maxDrop + full : d0(q) + full)
     if (show('tile')) {
-      const o = buf(); for (const t of r.layout.pieces) { const j = (((t.id * 7919) % 13) - 6) / 220; solid(o, { outer: t.poly, holes: [] }, d0, (q) => d0(q) + T('tile'), lift.tile, col(t.narrow ? '#f0642f' : COLOURS.tile, j)) } mesh(o)
+      const o = buf(); for (const t of r.layout.pieces) { const j = (((t.id * 7919) % 13) - 6) / 220; solid(o, { outer: t.poly, holes: t.holes }, d0, (q) => d0(q) + T('tile'), lift.tile, col(t.narrow ? '#f0642f' : COLOURS.tile, j)) } mesh(o)
       const c = buf(); for (const g of r.coping) solid(c, g, d0, (q) => d0(q) + T('tile'), lift.tile + 0.001, col(COLOURS.coping)); mesh(c)
     }
     const slab = p.levels.slabUnderCoping ? [...r.paving, ...r.coping] : r.paving
     // Sloping layers are built from small cells so they follow the fall.
-    const cells: Region[] = p.levels.mode === 'flat' ? slab : [...layout(r.paving, [b.x0, b.y0], { w: 500, h: 500, joint: 0, pattern: 'grid', angle: 0, ox: 0, oy: 0, minCut: 0 }).pieces.map((q) => ({ outer: q.poly, holes: [] })), ...(p.levels.slabUnderCoping ? r.coping : [])]
+    const cells: Region[] = p.levels.mode === 'flat' ? slab : [...layout(r.paving, [b.x0, b.y0], { w: 500, h: 500, joint: 0, pattern: 'grid', angle: 0, ox: 0, oy: 0, minCut: 0 }).pieces.map((q) => ({ outer: q.poly, holes: q.holes })), ...(p.levels.slabUnderCoping ? r.coping : [])]
     const lay = (id: LayerId, set: Region[], top: H, bot: H) => { if (!show(id)) return; const o = buf(); for (const g of set) solid(o, g, top, bot, lift[id], col(COLOURS[id])); mesh(o) }
     const e = this.explode ? 0 : 0.4
     lay('adhesive', cells, (q) => d0(q) + T('tile') + e, (q) => d0(q) + T('tile') + T('adhesive'))
@@ -75,6 +75,7 @@ export class View3D {
     if (show('items')) for (const i of p.items) {
       const o = buf(), g: Region = { outer: i.pts, holes: [] }, t = lift.tile
       if (i.type === 'house') { solid(o, g, () => -2700, base, 0, col('#f2f0ec')); mesh(o); const q = buf(); solid(q, { outer: offset(i.pts, 250)[0] || i.pts, holes: [] }, () => -2850, () => -2700, 0, col('#4d565b')); mesh(q) }
+      else if (i.type === 'post') { solid(o, g, (q) => d0(q) - 900, base, 0, col('#59636a')); mesh(o) }
       else if (i.type === 'garden') {
         const at = (q: Pt) => d0(q); solid(o, g, (q) => at(q) + 30, base, 0, col('#5b4432')); mesh(o)
         const q = bounds(i.pts), spots: Pt[] = []; for (let x = q.x0 + 300; x < q.x1 && spots.length < 90; x += 480) for (let y = q.y0 + 300; y < q.y1 && spots.length < 90; y += 480) { const s: Pt = [x + ((x * 7 + y) % 130), y + ((x + y * 3) % 130)]; if (inPoly(s, i.pts)) spots.push(s) }

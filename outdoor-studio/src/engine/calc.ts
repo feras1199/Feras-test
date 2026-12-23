@@ -63,7 +63,7 @@ export function calc(p: Project, quick = false): Result {
   const rl = { high: hi, low: lo, slabHigh, slabLow, formationHigh: slabHigh - sb, formationLow: slabLow - sb, total: T.tile + T.adhesive + T.screed + T.slab + T.base }
 
   // Where water goes: follow the fall from evenly spaced points until something catches it.
-  const drains = p.items.filter((i) => i.type === 'drain'), areas = p.items.filter((i) => ELEMENTS[i.type].kind === 'area')
+  const drains = p.items.filter((i) => i.type === 'drain'), areas = p.items.filter((i) => ELEMENTS[i.type].kind === 'area' && i.type !== 'post') // water runs around posts
   const got = new Map<string, number>()
   if (!quick && mode !== 'flat' && A.paving > 0) {
     const s = Math.max(60, Math.sqrt(A.paving / 5000)), st = 60; let n = 0
@@ -103,6 +103,7 @@ export function calc(p: Project, quick = false): Result {
   add('coping', 'Paving', `Coping ${p.coping.width} mm wide`, copingInner / 1000, copingOuterLen / 1000, 'LM', 'Net is the pool edge. Order figure is the longer outside edge')
   for (const t of ['deck', 'garden'] as const) add(t, 'Other works', ELEMENTS[t].name, m2(regionArea(p.items.filter((i) => i.type === t).flatMap((i) => intersection([i.pts], [p.outline])))), m2(regionArea(p.items.filter((i) => i.type === t).flatMap((i) => intersection([i.pts], [p.outline])))), 'm²', 'Area inside the outline')
   for (const t of ['drain', 'power', 'water'] as const) { const n = p.items.filter((i) => i.type === t).reduce((s, i) => s + pathLength(i.pts), 0) / 1000; add(t, 'Services (concept)', ELEMENTS[t].name, n, n, 'LM', 'Length as drawn on plan') }
+  add('post', 'Other works', ELEMENTS.post.name, p.items.filter((i) => i.type === 'post').length, p.items.filter((i) => i.type === 'post').length, 'no.', 'Count of openings cut in the paving', 0)
   for (const t of ['light', 'outlet', 'tap'] as const) { const n = p.items.filter((i) => i.type === t).length; add(t, 'Services (concept)', ELEMENTS[t].name, n, n, 'no.', 'Count', 0) }
 
   // Cost: material on the order quantity, labour on the net quantity.
@@ -113,7 +114,7 @@ export function calc(p: Project, quick = false): Result {
   // Checks
   const fix = (text: string) => checks.push({ level: 'fix', text }), chk = (text: string) => checks.push({ level: 'check', text })
   if (outerRing && regionArea(difference([outerRing], [p.outline])) > 100) fix('Part of the coping falls outside the paved area. Move the pool or enlarge the area.')
-  if (outerRing && p.items.some((i) => ELEMENTS[i.type].kind === 'area' && regionArea(intersection([outerRing], [i.pts])) > 100)) fix('A garden bed, deck or house overlaps the pool or its coping.')
+  if (outerRing && p.items.some((i) => ELEMENTS[i.type].kind === 'area' && regionArea(intersection([outerRing], [i.pts])) > 100)) fix('A garden bed, deck, house or post overlaps the pool or its coping.')
   const house = receivers.find((r) => r.to === 'House'); if (house && house.area > 0.2) fix(`${house.area.toFixed(1)} m² of paving drains towards the house with no drain in between.`)
   const toPool = receivers.find((r) => r.to === 'Pool'); if (toPool && toPool.area > 0.2) fix(`${toPool.area.toFixed(1)} m² of paving drains into the pool.`)
   if (mode === 'flat') fix(p.levels.mode === 'away' ? 'There is no pool to fall away from, so the paving is flat. Choose a fall direction.' : 'The paving has no fall, so water will pond.')

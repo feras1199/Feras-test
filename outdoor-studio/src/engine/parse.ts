@@ -8,7 +8,7 @@ const side = (s: string): Side | undefined => (s.match(/\b(north|south|east|west
 const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, a: 1, an: 1 }
 const size = (s: string, small = false): [number, number] | null => { const q = s.match(SIZE); if (!q) return null; const u1 = q[2] || q[4], u2 = q[4] || q[2]; return [mm(q[1], u1, small), mm(q[3], u2, small)] }
 const one = (s: string, small = true) => { const q = s.match(new RegExp(`${NUM}${U}`)); return q ? mm(q[1], q[2], small) : null }
-const ITEMS: [RegExp, ElementType][] = [[/garden|planter|plant(ing)? bed/, 'garden'], [/deck/, 'deck'], [/house|building/, 'house'], [/drain/, 'drain'], [/power ?points?|outlets?|gpos?/, 'outlet'], [/lights?|lighting/, 'light'], [/\btaps?\b/, 'tap'], [/water (route|line|pipe)/, 'water'], [/(power|cable|electrical) (route|line|cable|run)/, 'power']]
+const ITEMS: [RegExp, ElementType][] = [[/garden|planter|plant(ing)? bed/, 'garden'], [/\bposts?\b|\bopenings?\b|skimmer|umbrella/, 'post'], [/deck/, 'deck'], [/house|building/, 'house'], [/drain/, 'drain'], [/power ?points?|outlets?|gpos?/, 'outlet'], [/lights?|lighting/, 'light'], [/\btaps?\b/, 'tap'], [/water (route|line|pipe)/, 'water'], [/(power|cable|electrical) (route|line|cable|run)/, 'power']]
 const LAYERS: [RegExp, LayerId][] = [[/screed/, 'screed'], [/slab|concrete/, 'slab'], [/road ?base|sub-?base|\bbase\b/, 'base'], [/adhesive|glue/, 'adhesive']]
 
 export function parse(text: string): { commands: Command[]; missed: string[]; fresh: boolean } {

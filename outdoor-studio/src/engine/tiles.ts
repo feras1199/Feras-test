@@ -1,14 +1,16 @@
-import { bounds, difference, inRegion, intersection, offset, paths, polyArea, type Pt, rect, type Region, regionArea, rotate } from './geometry'
+import { bounds, centroid, difference, inRegion, intersection, offset, paths, polyArea, type Pt, rect, type Region, regionArea, rotate, union } from './geometry'
 import type { Project } from './model'
-export interface Piece { id: number; poly: Pt[]; w: number; h: number; area: number; kind: 'full' | 'cut' | 'shaped'; narrow: boolean; mark?: string; tileNo?: number }
+export interface Piece { id: number; poly: Pt[]; holes: Pt[][]; w: number; h: number; area: number; kind: 'full' | 'cut' | 'shaped'; narrow: boolean; mark?: string; tileNo?: number }
 export interface Layout { pieces: Piece[]; full: number; cut: number; shaped: number; narrow: number; area: number }
 export interface TileSpec { w: number; h: number; joint: number; pattern: 'grid' | 'half' | 'third'; angle: number; ox: number; oy: number; minCut: number }
 
 /** True when some part of the shape is thinner than min (it disappears when shrunk by half of min and grown back). */
-function hasNarrowPart(poly: Pt[], min: number) {
-  const back = offset(poly, -(min / 2 - 0.05)).flatMap((p) => offset(p, min / 2 - 0.05))
-  const kept = back.length ? regionArea(intersection([poly], back)) : 0
-  return polyArea(poly) - kept > 100 // mm2, so a small corner notch still counts
+function hasNarrowPart(poly: Pt[], holes: Pt[][], min: number) {
+  const d = min / 2 - 0.05, shape = holes.length ? difference([poly], holes) : [{ outer: poly, holes: [] }]
+  const core = holes.length ? difference(offset(poly, -d), holes.flatMap((h) => offset(h, d))) : offset(poly, -d).map((outer) => ({ outer, holes: [] }))
+  const back = core.flatMap((g) => difference(offset(g.outer, d), g.holes.flatMap((h) => offset(h, -d))))
+  const kept = back.length ? regionArea(intersection(paths(shape), union(paths(back)).flatMap((g) => paths([g])))) : 0
+  return regionArea(shape) - kept > 100 // mm2, so a small corner notch still counts
 }
 /** Lays tiles from the start corner of the outline and clips them to the paving region. */
 export function layout(region: Region[], origin: Pt, t: TileSpec): Layout {
@@ -28,16 +30,16 @@ export function layout(region: Region[], origin: Pt, t: TileSpec): Layout {
       const x = c * px - t.ox + s, x1 = x + t.w, y1 = y + t.h
       const touched = edges.some(([a, e]) => Math.max(a[0], e[0]) > x + 0.01 && Math.min(a[0], e[0]) < x1 - 0.01 && Math.max(a[1], e[1]) > y + 0.01 && Math.min(a[1], e[1]) < y1 - 0.01)
       const box = rect(x, y, t.w, t.h)
-      const parts: Pt[][] = []
-      if (!touched) { if (inRegion([x + t.w / 2, y + t.h / 2], reg)) parts.push(box) }
-      else for (const g of intersection([box], clip)) parts.push(g.outer) // a hole fully inside one tile is reported by calc as unsupported
-      for (const poly of parts) {
-        const area = polyArea(poly)
+      const parts: Region[] = []
+      if (!touched) { if (inRegion([x + t.w / 2, y + t.h / 2], reg)) parts.push({ outer: box, holes: [] }) }
+      else for (const g of intersection([box], clip)) parts.push(g)
+      for (const part of parts) {
+        const poly = part.outer, area = regionArea([part]) // openings inside the tile are taken out
         if (area < 25) continue
         const q = bounds(poly), isFull = area > t.w * t.h - 5, isRect = Math.abs(q.w * q.h - area) < 5
         const kind = isFull ? 'full' : isRect ? 'cut' : 'shaped'
-        const narrow = kind === 'full' ? false : kind === 'cut' ? Math.min(q.w, q.h) < t.minCut - 0.01 : hasNarrowPart(poly, t.minCut)
-        res.pieces.push({ id: res.pieces.length + 1, poly: world(poly), w: q.w, h: q.h, area, kind, narrow })
+        const narrow = kind === 'full' ? false : kind === 'cut' ? Math.min(q.w, q.h) < t.minCut - 0.01 : hasNarrowPart(poly, part.holes, t.minCut)
+        res.pieces.push({ id: res.pieces.length + 1, poly: world(poly), holes: part.holes.map(world), w: q.w, h: q.h, area, kind, narrow })
         res[kind]++; res.area += area; if (narrow) res.narrow++
       }
     }
@@ -114,3 +116,6 @@ export function* optimise(region: Region[], origin: Pt, t: Project['tile']): Gen
   }
   return out.sort((a, b) => a.narrow - b.narrow || a.tiles - b.tiles || a.cuts - b.cuts)
 }
+
+/** A point on the tile itself for its mark, clear of any opening in the middle. */
+export function markAt(t: Piece): Pt { const c = centroid([{ outer: t.poly, holes: [] }]); return t.holes.length ? [(c[0] + t.poly[0][0] * 2) / 3, (c[1] + t.poly[0][1] * 2) / 3] : c }

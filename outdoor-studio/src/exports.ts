@@ -1,7 +1,8 @@
 import { strToU8, zipSync } from 'fflate'
 import { jsPDF } from 'jspdf'
 import type { Result } from './engine/calc'
-import { centroid, dist, paths, type Pt } from './engine/geometry'
+import { dist, paths, type Pt } from './engine/geometry'
+import { markAt } from './engine/tiles'
 import { ELEMENTS, type Project, type Subject, SUBJECTS } from './engine/model'
 import { PAPER, type Sheet } from './sheets'
 
@@ -25,14 +26,14 @@ export function toPdf(list: Sheet[]): Blob {
 /** Plain R12 DXF in real millimetres, with named layers. */
 export function toDxf(p: Project, r: Result): string {
   const o: (string | number)[] = [], g = (...v: (string | number)[]) => o.push(...v), n = (v: number) => +v.toFixed(3)
-  const L: Record<string, number> = { OUTLINE: 7, POOL: 4, COPING: 30, 'TILES-FULL': 8, 'TILES-CUT': 42, 'TILES-MARKS': 42, GARDEN: 3, DECK: 34, HOUSE: 9, DRAIN: 5, POWER: 1, WATER: 5, LIGHT: 2, OUTLET: 1, TAP: 5, DIMENSIONS: 6, LEVELS: 6, NOTES: 1 }
+  const L: Record<string, number> = { OUTLINE: 7, POOL: 4, COPING: 30, 'TILES-FULL': 8, 'TILES-CUT': 42, 'TILES-MARKS': 42, GARDEN: 3, POST: 7, DECK: 34, HOUSE: 9, DRAIN: 5, POWER: 1, WATER: 5, LIGHT: 2, OUTLET: 1, TAP: 5, DIMENSIONS: 6, LEVELS: 6, NOTES: 1 }
   g(0, 'SECTION', 2, 'HEADER', 9, '$ACADVER', 1, 'AC1009', 9, '$INSUNITS', 70, 4, 0, 'ENDSEC', 0, 'SECTION', 2, 'TABLES', 0, 'TABLE', 2, 'LTYPE', 70, 1, 0, 'LTYPE', 2, 'CONTINUOUS', 70, 0, 3, 'Solid line', 72, 65, 73, 0, 40, 0, 0, 'ENDTAB', 0, 'TABLE', 2, 'LAYER', 70, Object.keys(L).length)
   for (const [k, c] of Object.entries(L)) g(0, 'LAYER', 2, k, 70, 0, 62, c, 6, 'CONTINUOUS')
   g(0, 'ENDTAB', 0, 'ENDSEC', 0, 'SECTION', 2, 'ENTITIES')
   const poly = (l: string, q: Pt[], closed = true) => { g(0, 'POLYLINE', 8, l, 66, 1, 70, closed ? 1 : 0, 10, 0, 20, 0, 30, 0); for (const z of q) g(0, 'VERTEX', 8, l, 10, n(z[0]), 20, n(z[1]), 30, 0); g(0, 'SEQEND', 8, l) }
   const text = (l: string, x: number, y: number, h: number, s: string) => g(0, 'TEXT', 8, l, 10, n(x), 20, n(y), 30, 0, 40, h, 1, s.replace(/[^\x20-\x7e]/g, '?'))
   poly('OUTLINE', p.outline); if (r.pool) poly('POOL', r.pool); paths(r.coping).forEach((q) => poly('COPING', q))
-  for (const t of r.layout.pieces) { poly(t.kind === 'full' ? 'TILES-FULL' : 'TILES-CUT', t.poly); if (t.mark) { const c = centroid([{ outer: t.poly, holes: [] }]); text('TILES-MARKS', c[0] - 20, c[1] - 20, 40, t.mark) } }
+  for (const t of r.layout.pieces) { poly(t.kind === 'full' ? 'TILES-FULL' : 'TILES-CUT', t.poly); t.holes.forEach((h) => poly('TILES-CUT', h)); if (t.mark) { const c = markAt(t); text('TILES-MARKS', c[0] - 20, c[1] - 20, 40, t.mark) } }
   for (const i of p.items) { const l = i.type.toUpperCase(), k = ELEMENTS[i.type].kind; if (k === 'point') g(0, 'CIRCLE', 8, l, 10, n(i.pts[0][0]), 20, n(i.pts[0][1]), 30, 0, 40, 75); else poly(l, i.pts, k === 'area') }
   p.outline.forEach((a, i) => { const b = p.outline[(i + 1) % p.outline.length]; text('DIMENSIONS', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 120, String(Math.round(dist(a, b)))); text('LEVELS', a[0] + 60, a[1] + 60, 100, 'RL ' + (p.levels.finished - r.drop(a) / 1000).toFixed(3)) })
   text('NOTES', p.outline[0][0], p.outline[0][1] - 500, 150, `${p.name} - PRELIMINARY, NOT FOR CONSTRUCTION - UNITS MM`)

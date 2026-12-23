@@ -114,9 +114,11 @@ function one(p: Project, c: Command) {
         const out = c.type === 'house'
         let w = c.width ?? (c.side ? (across ? b.w : 1000) : 2000), h = c.depth ?? (c.side ? (across ? 1000 : b.h) : 1500)
         if (out && c.side) { if (across) h = c.depth ?? 2500; else w = c.width ?? 2500 }
-        need(w, 100, 200000, 'Width in mm'); need(h, 100, 200000, 'Depth in mm')
-        const x = c.x !== undefined ? b.x0 + need(c.x, -1e5, 1e5, 'Position') : c.side === 'east' ? (out ? b.x1 : b.x1 - w) : c.side === 'west' && out ? b.x0 - w : b.x0
-        const y = c.y !== undefined ? b.y0 + need(c.y, -1e5, 1e5, 'Position') : c.side === 'north' ? (out ? b.y1 : b.y1 - h) : c.side === 'south' && out ? b.y0 - h : b.y0
+        if (c.type === 'post') { w = c.width ?? 100; h = c.depth ?? 100 }
+        const least = c.type === 'post' ? 20 : 100; need(w, least, 200000, 'Width in mm'); need(h, least, 200000, 'Depth in mm')
+        const loose = c.type === 'post' && !c.side, cx = c.x ?? (loose ? 1200 : undefined), cy = c.y ?? (loose ? 800 : undefined)
+        const x = cx !== undefined ? b.x0 + need(cx, -1e5, 1e5, 'Position') : c.side === 'east' ? (out ? b.x1 : b.x1 - w) : c.side === 'west' && out ? b.x0 - w : b.x0
+        const y = cy !== undefined ? b.y0 + need(cy, -1e5, 1e5, 'Position') : c.side === 'north' ? (out ? b.y1 : b.y1 - h) : c.side === 'south' && out ? b.y0 - h : b.y0
         push(rect(x, y, w, h))
       } else if (k.kind === 'line') {
         const d = c.type === 'drain' ? 50 : 300, e = c.type === 'drain' ? 0 : 300, s = c.side || 'south' // a drain runs the full side so no water slips past its ends
@@ -132,7 +134,7 @@ function one(p: Project, c: Command) {
       } break
     }
     case 'moveItem': { const i = p.items.find((q) => q.id === c.id); if (!i) throw new Refused(`There is no item called ${c.id}.`); need(c.dx, -1e5, 1e5, 'Move distance'); need(c.dy, -1e5, 1e5, 'Move distance'); i.pts = i.pts.map((q) => [q[0] + c.dx, q[1] + c.dy]); break }
-    case 'setItem': { const i = p.items.find((q) => q.id === c.id); if (!i) throw new Refused(`There is no item called ${c.id}.`); const k = ELEMENTS[i.type].kind; if (!Array.isArray(c.points) || c.points.length > 60 || c.points.length < (k === 'area' ? 3 : k === 'line' ? 2 : 1)) throw new Refused('That shape needs more points.'); c.points.forEach((q) => { need(q?.[0], -5e5, 5e5, 'Position'); need(q?.[1], -5e5, 5e5, 'Position') }); if (k === 'area' && (selfIntersects(c.points) || polyArea(c.points) < 1e4)) throw new Refused('That shape is too small or crosses itself.'); i.pts = c.points.map((q) => [Math.round(q[0]), Math.round(q[1])]); break }
+    case 'setItem': { const i = p.items.find((q) => q.id === c.id); if (!i) throw new Refused(`There is no item called ${c.id}.`); const k = ELEMENTS[i.type].kind; if (!Array.isArray(c.points) || c.points.length > 60 || c.points.length < (k === 'area' ? 3 : k === 'line' ? 2 : 1)) throw new Refused('That shape needs more points.'); c.points.forEach((q) => { need(q?.[0], -5e5, 5e5, 'Position'); need(q?.[1], -5e5, 5e5, 'Position') }); if (k === 'area' && (selfIntersects(c.points) || polyArea(c.points) < 400)) throw new Refused('That shape is too small or crosses itself.'); i.pts = c.points.map((q) => [Math.round(q[0]), Math.round(q[1])]); break }
     case 'removeItem': { const n = p.items.length; p.items = p.items.filter((i) => !(c.id ? i.id === c.id : i.type === c.type)); if (n === p.items.length) throw new Refused(`There is no ${c.id || ELEMENTS[c.type!]?.name.toLowerCase() || 'such item'} to remove.`); break }
     case 'findBestStart': break // run by the page, because it searches many layouts
     default: throw new Refused('That change is not supported yet.')

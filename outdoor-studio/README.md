@@ -22,6 +22,7 @@ A browser prototype for pool surrounds and outdoor paving. Type a request or dra
 - Fall "away from the pool" drops by distance from the coping. A one-way fall is a flat plane.
 - With a flat slab, screed is thickest at the high side and never thinner than the minimum entered.
 - Offcut reuse uses straight cuts and a saw blade allowance. It is a good plan, not a proven minimum. Notched pieces each take their full bounding size.
+- Openings inside a tile (posts, sleeves) are taken out of its area and make it a cut tile.
 - "Find best start" searches a set of start positions, so a slightly better one may exist.
 - Material rates multiply order quantities. Labour rates multiply net quantities. Blank rates stay blank.
 

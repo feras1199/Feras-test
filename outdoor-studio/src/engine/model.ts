@@ -2,9 +2,9 @@ import { bounds, type Pt, rect } from './geometry'
 export type Status = 'assumed' | 'measured' | 'verified'
 export type Subject = 'outline' | 'pool' | 'coping' | 'tile' | 'layers' | 'levels'
 export const SUBJECTS: Record<Subject, string> = { outline: 'Paved area outline', pool: 'Pool size and position', coping: 'Coping', tile: 'Tile size and joint', layers: 'Layer thicknesses', levels: 'Levels and falls' }
-export type ElementType = 'garden' | 'deck' | 'house' | 'drain' | 'power' | 'water' | 'light' | 'outlet' | 'tap'
+export type ElementType = 'garden' | 'deck' | 'house' | 'post' | 'drain' | 'power' | 'water' | 'light' | 'outlet' | 'tap'
 export const ELEMENTS: Record<ElementType, { name: string; kind: 'area' | 'line' | 'point' }> = {
-  garden: { name: 'Garden bed', kind: 'area' }, deck: { name: 'Deck', kind: 'area' }, house: { name: 'House', kind: 'area' },
+  garden: { name: 'Garden bed', kind: 'area' }, deck: { name: 'Deck', kind: 'area' }, house: { name: 'House', kind: 'area' }, post: { name: 'Post or opening', kind: 'area' },
   drain: { name: 'Channel drain', kind: 'line' }, power: { name: 'Power route', kind: 'line' }, water: { name: 'Water route', kind: 'line' },
   light: { name: 'Light', kind: 'point' }, outlet: { name: 'Power point', kind: 'point' }, tap: { name: 'Tap', kind: 'point' },
 }
