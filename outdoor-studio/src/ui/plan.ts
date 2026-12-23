@@ -3,6 +3,8 @@ import { apply, type Command } from '../engine/commands'
 import { bounds, centroid, dist, inPoly, paths, type Pt } from '../engine/geometry'
 import { ROOMS, type RoomType } from '../engine/house'
 import { ELEMENTS, isRect, type Project, props, ROUTES } from '../engine/model'
+import { looks, pavingLook } from '../engine/looks'
+import { pattern } from '../materials'
 import { num } from '../sheets'
 import { openPoly, swing } from '../sheets-more'
 import { figures } from './results'
@@ -11,6 +13,9 @@ let view = { x: 0, y: 0, k: 1, set: false, auto: true }
 export const refit = () => { view.set = false }
 export const svg = $<SVGSVGElement>('#plan')
 export function fit() { const h0 = S.shown.building, b = bounds([...S.shown.outline, ...S.shown.areas.flatMap((a) => a.outline), ...S.shown.spots.map((q) => [q.x, q.y] as Pt), ...(h0 ? [[h0.x, h0.y], [h0.x + h0.w, h0.y + h0.h]] as Pt[] : []), ...S.shown.items.flatMap((i) => i.pts)]), w = svg.clientWidth || 800, h = svg.clientHeight || 500, top = 56, k = Math.max(b.w / (w - 110), b.h / (h - top - 60)); view = { auto: true, k, x: b.x0 + b.w / 2 - (w * k) / 2, y: -(b.y0 + b.h / 2) - ((h + top - 20) * k) / 2, set: true } }
+const have = new Set<string>()
+/** Real material pictures for the plan. They sit in their own hidden drawing so dragging stays quick. */
+const fill = (n: string) => { const id = 'px-' + n; if (!have.has(n)) { have.add(n); $('#fills').insertAdjacentHTML('beforeend', pattern(id, n)) } return id }
 const toMm = (e: { clientX: number; clientY: number }): Pt => { const r = svg.getBoundingClientRect(); return [view.x + (e.clientX - r.left) * view.k, -(view.y + (e.clientY - r.top) * view.k)] }
 export function drawPlan() {
   if (!svg.clientWidth) return; if (!view.set) fit()
@@ -20,13 +25,13 @@ export function drawPlan() {
   const step = [100, 500, 1000, 5000, 10000].find((s) => s / k > 18) || 20000, grid: string[] = []
   for (let x = Math.ceil(view.x / step) * step; x < view.x + w * k; x += step) grid.push(`M${x} ${view.y}v${h * k}`); for (let y = Math.ceil(view.y / step) * step; y < view.y + h * k; y += step) grid.push(`M${view.x} ${y}h${w * k}`)
   P.push(`<path class="grid" d="${grid.join('')}"/>`)
-  for (const i of p.items) if (ELEMENTS[i.type].kind === 'area') P.push(`<path class="a-${i.type} hit${S.sel === i.id ? ' sel' : ''}" data-h="item:${esc(i.id)}" d="${d([i.pts])}"/>`)
+  for (const i of p.items) if (ELEMENTS[i.type].kind === 'area') P.push(`<path class="a-${i.type} hit${S.sel === i.id ? ' sel' : ''}"${i.type === 'deck' ? ` style="fill:url(#${fill('timber')})"` : ''} data-h="item:${esc(i.id)}" d="${d([i.pts])}"/>`)
   for (const e of [{ id: '', res: r }, ...r.extras]) {
   P.push(`<path class="joint${e.id ? ' hit' : ''}"${e.id ? ` data-h="area:${e.id}"` : ''} d="${d(paths(e.res.paving))}"/>`)
   const T = e.res.layout.pieces, g = (f: (t: any) => boolean, c: string) => { const q = T.filter(f); if (q.length) P.push(`<path class="${c}" style="pointer-events:none" d="${d(q.flatMap((t) => [t.poly, ...t.holes]))}"/>`) }
-  g((t) => t.kind === 'full', 't-full'); g((t) => t.kind !== 'full' && !t.narrow, 't-cut'); g((t) => t.narrow, 't-narrow')
+  const kind = pavingLook(p.areas.find((a) => a.id === e.id)?.tile ?? p.tile); if (T.length) P.push(`<path class="t-full" style="pointer-events:none;fill:url(#${fill(kind)})" d="${d(T.flatMap((t) => [t.poly, ...t.holes]))}"/>`); g((t) => t.kind !== 'full' && !t.narrow, 't-cut'); g((t) => t.narrow, 't-narrow')
   }
-  if (r.coping.length) P.push(`<path class="coping" d="${d(paths(r.coping))}"/>`)
+  const cop = looks(p).coping; if (r.coping.length) P.push(`<path class="coping" style="fill:url(#${fill(cop === 'same' ? pavingLook(p.tile) : cop)})" d="${d(paths(r.coping))}"/>`)
   if (r.pool) { P.push(`<path class="pool hit${S.sel === 'pool' ? ' sel' : ''}" data-h="pool" d="${d([r.pool])}"/>`); const c: Pt = [p.pool!.x + p.pool!.w / 2, p.pool!.y + p.pool!.h / 2]; P.push(label([c[0], c[1] + 9 * k], 'Pool', 'on-pool b', 0, 16), label([c[0], c[1] - 10 * k], `${num(p.pool!.w / 1000)} x ${num(p.pool!.h / 1000)} m`, 'on-pool')) }
   const act = p.areas.find((a) => a.id === S.area)?.outline ?? p.outline
   for (const o of [p.outline, ...p.areas.map((a) => a.outline)]) P.push(`<path class="outline${o === act ? '' : ' dimmed'}" d="${d([o])}"/>`)

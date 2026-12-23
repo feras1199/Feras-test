@@ -20,7 +20,16 @@ One page that turns a sentence, a drag or a typed size into a coordinated 2D pla
 - `src/ui/` is the screen, `src/view3d.ts` the 3D view, `src/sheets*.ts` the A3 sheets, `src/exports.ts` PDF, DXF and Excel, `src/ifc.ts` IFC4, `src/load.ts` opening saved files.
 - AI only proposes commands. A batch is applied whole or refused whole, shown as a preview, and undone in one step.
 
+## How the 3D view looks real
+
+- Surfaces use scanned materials at true size, a photographed sky, and scanned plants and furniture. All come from Poly Haven and ambientCG under CC0 1.0 (free for any use). `scripts/textures.py` and `scripts/models.mjs` fetch and shrink them into `assets/`, and the build puts them inside the one page.
+- `src/materials.ts` holds materials, water, glass and sky, `src/scenery.ts` the plants and furniture, `src/engine/looks.ts` the finish choices.
+- When nothing moves, up to 72 slightly different frames are averaged for soft shadows and smooth edges. Slow devices switch to a lighter mode by themselves.
+
 ## Limits
+
+- Finishes are typical examples, not supplier products. Trees, furniture and the doors on a plain house outline are for looks only and are never counted.
+- The sun is set for a good picture. It is not a shadow study.
 
 - Structure, drainage capacity, pipe sizes, circuits, fire, energy, access and planning rules are not checked.
 - Retaining walls, steps, pipes and house services are positions and quantities, not designs.

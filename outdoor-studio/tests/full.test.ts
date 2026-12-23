@@ -1,3 +1,6 @@
+import { load } from '../src/load'
+import { parse } from '../src/engine/parse'
+import { looks, pavingLook } from '../src/engine/looks'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { writeFileSync, mkdirSync } from 'node:fs'
@@ -46,3 +49,15 @@ test('version 1 project opens with the same quantities', async () => { const { l
 test('speed: 1,000 m2 recalculates while dragging', () => { const p = go(blank(), { op: 'setArea', width: 40000, depth: 25000 }, { op: 'setPool', width: 12000, depth: 5000 }); calc(p, true); const t = performance.now(); for (let i = 0; i < 3; i++) calc(p, true); const ms = (performance.now() - t) / 3; console.log(`speed ${ms.toFixed(0)} ms`); assert.ok(ms < 400) })
 const all = () => go(sample(), { op: 'makeHouse', rooms: three }, { op: 'addArea', side: 'east' }, { op: 'addItem', type: 'wall', side: 'west' }, { op: 'addItem', type: 'storm', side: 'south' }, { op: 'addItem', type: 'deck', x: 0, y: -3000 })
 test('IFC is written', () => { mkdirSync('dist', { recursive: true }); const p = all(), r = calc(p); writeFileSync('dist/test.ifc', toIfc(p, r)); writeFileSync('dist/test-ifc.json', JSON.stringify({ paving: r.area.paving, floor: r.house!.q.floor, height: p.building!.height, ext: r.house!.q.ext, rooms: r.house!.rooms.filter((q) => q.type !== 'outdoor').length, windows: r.house!.openings.filter((o) => o.kind === 'window').length, walls: r.house!.walls.length })) })
+
+test('finishes change the look and the paving name, never a quantity', () => {
+  const p = sample(), q = apply(p, [{ op: 'setLook', paving: 'bluestone', wall: 'redbrick', roof: 'terracotta', pool: 'dark' }] as any); assert.ok(q.ok); const n = (q as any).project
+  assert.equal(n.tile.name, 'Bluestone'); assert.equal(pavingLook(n.tile), 'bluestone'); assert.equal(looks(n).wall, 'redbrick'); assert.equal(looks(n).coping, 'same')
+  const strip = (r: any) => r.rows.map((w: any) => [w.key, w.net, w.order]); assert.deepEqual(strip(calc(n)), strip(calc(p)))
+  for (const bad of [{ paving: 'gold' }, { wall: 'constructor' }, { __proto__x: 'a' }, { roof: 5 }]) assert.equal(apply(p, [{ op: 'setLook', ...bad }] as any).ok, false)
+  const s = load(JSON.parse(JSON.stringify({ ...n, looks: { wall: 'nonsense', roof: 'metal' } })))!; assert.equal(looks(s).wall, 'render'); assert.equal(looks(s).roof, 'metal')
+})
+test('finishes can be asked for in plain words', () => {
+  const c = (t: string) => parse(t); assert.deepEqual(c('red brick walls and terracotta roof').commands, [{ op: 'setLook', wall: 'redbrick' }, { op: 'setLook', roof: 'terracotta' }]); assert.deepEqual(c('white pebble pool').commands, [{ op: 'setLook', pool: 'white' }])
+  const q = apply(sample(), c('silver travertine paving').commands); assert.ok(q.ok); assert.equal(pavingLook((q as any).project.tile), 'silver'); assert.equal((c('hip roof').commands[0] as any).op, 'setHouse'); assert.equal((c('retaining wall on the north side').commands[0] as any).op, 'addItem')
+})

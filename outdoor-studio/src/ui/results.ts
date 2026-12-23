@@ -35,7 +35,7 @@ export function render() {
   if (S.tab === 'plan') drawPlan(); if (S.tab === 'quantities') quantities(); if (S.tab === 'drawings') drawings()
   if (S.tab === '3d') { three ||= make(); if (!three.ok) $('#three').textContent = 'This browser cannot show 3D. The plan and drawings still work.'; else { setStage(); if (S.stale3d) { three.build(S.shown, S.res); S.stale3d = false; if (S.sel) three.select(S.sel) } else three.refresh() } }
 }
-function make() { const v = new View3D($('#three')); v.onPick = info; return v }
+function make() { const v = new View3D($('#three')); v.onPick = info; v.onStill = (d) => { $('#three').dataset.still = String(d) }; return v }
 /** Details of the part that was tapped in 3D. */
 function info(i: Info | null) {
   const el = $('#info'); el.hidden = !i; if (!i) return
@@ -53,10 +53,14 @@ $('#stg-a').onclick = () => toStage(+$<HTMLInputElement>('#stg').value - 1); $('
 $<HTMLInputElement>('#cut').oninput = (e) => { if (three) { three.cut = +(e.target as HTMLInputElement).value; three.refresh() } }
 export function go(t: Tab) { S.tab = t; try { history.replaceState(null, '', '#' + t) } catch { /* framed */ } render() }
 document.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => (b.onclick = () => go(b.dataset.tab as Tab)))
-const PARTS: [string, string][] = [['tile coping', 'Tiles and coping'], ['adhesive', 'Adhesive'], ['screed drain', 'Screed and drains'], ['slab', 'Slab'], ['base dig', 'Road base'], ['services', 'Pipes and cables'], ['pool', 'Pool'], ['ground', 'Ground'], ['h-roof', 'House roof'], ['h-walls h-floor h-fit existing', 'House'], ['retain finish post', 'Everything else']]
-$('#legend3').innerHTML = PARTS.map(([k, n], i) => `<label><input type="checkbox" id="s3-${i}" data-layer="${k}" checked> ${n}</label>`).join('')
+const PARTS: [string, string][] = [['tile coping', 'Tiles and coping'], ['adhesive', 'Adhesive'], ['screed drain', 'Screed and drains'], ['slab', 'Slab'], ['base dig', 'Road base'], ['services', 'Pipes and cables'], ['pool', 'Pool'], ['ground', 'Ground'], ['h-roof', 'House roof'], ['h-walls h-floor h-fit existing', 'House'], ['retain finish post', 'Everything else'], ['dress', 'Trees and furniture (for looks only)']]
+$('#legend3').innerHTML = PARTS.map(([k, n], i) => `<label><input type="checkbox" id="s3-${i}" data-layer="${k}" checked> ${n}</label>`).join('') + '<label><input type="checkbox" id="s3-marks"> Mark thin cuts in orange</label>'
+$<HTMLInputElement>('#s3-marks').onchange = (e) => { if (three?.ok) { three.marks = (e.target as HTMLInputElement).checked; three.build(S.shown, S.res) } }
+$<HTMLSelectElement>('#light3').onchange = (e) => { if (three?.ok) { three.light((e.target as HTMLSelectElement).value as any); three.build(S.shown, S.res) } }
 document.querySelectorAll<HTMLInputElement>('[data-layer]').forEach((e) => (e.onchange = () => { if (!three) return; for (const t of e.dataset.layer!.split(' ')) e.checked ? three.hidden.delete(t) : three.hidden.add(t); three.refresh() }))
 $<HTMLInputElement>('#explode').oninput = (e) => { if (!three) return; three.explode = +(e.target as HTMLInputElement).value / 100; three.build(S.shown, S.res) }
+const full = (on: boolean) => { document.body.classList.toggle('full', on); $('#full').setAttribute('aria-pressed', String(on)); $('#full').textContent = on ? 'Exit full screen' : 'Full screen' }
+$('#full').onclick = () => full(!document.body.classList.contains('full')); document.addEventListener('keydown', (e) => { if (e.key === 'Escape') full(false) })
 document.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => (b.onclick = () => three?.view(b.dataset.view as any)))
 $('#zin').onclick = () => zoom(0.8); $('#zout').onclick = () => zoom(1.25); $('#zfit').onclick = () => { fit(); drawPlan() }
 

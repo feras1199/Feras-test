@@ -1,6 +1,7 @@
 // Plain-language reader that works with no AI. It returns commands plus anything it did not understand.
 import type { Command, Side } from './commands'
 import { type Brief, type RoomType } from './house'
+import { guess } from './looks'
 import type { ElementType, LayerId } from './model'
 const NUM = '(\\d+(?:\\.\\d+)?)', U0 = '\\s*(mm|cm|m(?:etres?|eters?)?)?', U = U0 + '\\b'
 const mm = (v: string, u?: string, small = false) => { const n = parseFloat(v); if (u === 'mm') return n; if (u === 'cm') return n * 10; if (u) return n * 1000; return small ? n : n < 100 ? n * 1000 : n }
@@ -11,6 +12,18 @@ const size = (s: string, small = false): [number, number] | null => { const q = 
 const one = (s: string, small = true) => { const q = s.match(new RegExp(`${NUM}${U}`)); return q ? mm(q[1], q[2], small) : null }
 const ITEMS: [RegExp, ElementType][] = [[/retaining wall/, 'wall'], [/fenc(e|ing)|balustrade/, 'fence'], [/\bpits?\b/, 'pit'], [/storm ?water/, 'storm'], [/sewer/, 'sewer'], [/\bsteps\b|stairs/, 'steps'], [/garden|planter|plant(ing)? bed/, 'garden'], [/\bposts?\b|\bopenings?\b|skimmer|umbrella/, 'post'], [/deck/, 'deck'], [/house|building/, 'house'], [/drain/, 'drain'], [/power ?points?|outlets?|gpos?/, 'outlet'], [/lights?|lighting/, 'light'], [/\btaps?\b/, 'tap'], [/water (route|line|pipe)/, 'water'], [/(power|cable|electrical) (route|line|cable|run)/, 'power']]
 const LAYERS: [RegExp, LayerId][] = [[/screed/, 'screed'], [/slab|concrete/, 'slab'], [/road ?base|sub-?base|\bbase\b/, 'base'], [/adhesive|glue/, 'adhesive']]
+
+/** "Red brick walls", "terracotta roof", "white pebble pool": finishes shown in 3D. Anything with a size in it is left for the other readers. */
+function look(s: string): Record<string, string> | null {
+  if (/\d/.test(s) || /\b(remove|delete|no|add|retaining|gable|hip|skillion|flat)\b/.test(s)) return null
+  const pick = (l: [RegExp, string][]) => l.find(([r]) => r.test(s))?.[1], one = (k: string, v?: string) => (v ? { [k]: v } : null)
+  if (/\b(roof|roofing)\b/.test(s)) return one('roof', pick([[/terracotta|clay|orange/, 'terracotta'], [/light.*(metal|steel|colou?rbond)|zinc/, 'lightmetal'], [/metal|steel|colou?rbond|iron/, 'metal'], [/tile|slate/, 'rooftile']]))
+  if (/\bcoping\b/.test(s)) return one('coping', guess(s) ?? undefined)
+  if (/\b(walls?|house|facade)\b/.test(s)) return one('wall', pick([[/(dark|black|brown).*brick/, 'darkbrick'], [/brick/, 'redbrick'], [/(warm|grey|gray|cream|beige).*render/, 'warm'], [/render|stucco/, 'render'], [/timber|wood|cedar/, 'cladding'], [/weatherboard|painted board|boards/, 'boards']]))
+  if (/\b(deck|decking)\b/.test(s)) return one('deck', pick([[/grey|gray|weathered/, 'grey'], [/oak|light|blackbutt/, 'oak'], [/merbau|red|hardwood|dark/, 'hardwood']]))
+  if (/\bpool\b/.test(s)) return one('pool', pick([[/(dark|black|charcoal)/, 'dark'], [/white|light/, 'white'], [/mosaic|blue/, 'blue']]))
+  return null
+}
 
 /** "3 bedroom house with 2 bathrooms and a garage, 18 x 10 m" becomes a list of rooms. Returns the words it did not use. */
 export function houseBrief(t: string): { cmd: Extract<Command, { op: 'makeHouse' }>; rest: string } | null {
@@ -38,6 +51,7 @@ export function parse(text: string): { commands: Command[]; missed: string[]; fr
       if (/slab/.test(s) && !ratio) out.push({ op: 'setSlab', mode: 'follow' })
       else if (/away|from the pool/.test(s)) out.push({ op: 'setFall', mode: 'away', ratio }); else if (sd) out.push({ op: 'setFall', towards: sd, ratio }); else if (ratio) out.push({ op: 'setFall', ratio }); else if (rm) out.push({ op: 'setFall', mode: 'flat' })
     }
+    else if (look(s)) out.push({ op: 'setLook', ...look(s) } as Command)
     else if (/\b(gable|hip|skillion|flat)\b.*\broof\b/.test(s)) { const a = s.match(/(\d+(?:\.\d+)?)\s*(?:°|deg)/); out.push({ op: 'setHouse', roof: s.match(/gable|hip|skillion|flat/)![0] as any, ...(a ? { pitch: +a[1] } : {}) }) }
     else if (/remove.*house plan/.test(s)) out.push({ op: 'removeHouse' })
     else if (/\b(path|driveway|patio|terrace|(second|another|new|extra) (paved )?area)\b/.test(s) && (wh || sd)) { const n = s.match(/path|driveway|patio|terrace/)?.[0]; out.push({ op: 'addArea', ...(wh ? { width: wh[0], depth: wh[1] } : {}), side: sd || 'east', ...(n ? { name: n[0].toUpperCase() + n.slice(1) } : {}) }) }
@@ -45,7 +59,7 @@ export function parse(text: string): { commands: Command[]; missed: string[]; fr
     else if (/coping/.test(s)) { const v = one(s); if (v !== null) out.push({ op: 'setCoping', width: v }); else if (rm) out.push({ op: 'setCoping', width: 0 }) }
     else if (/(rotate|turn).*(tile|paver)/.test(s)) out.push({ op: 'rotateTiles' })
     else if (/\b(tiles?|pavers?|paving|travertine|porcelain|bluestone|granite|limestone|joints?|bond|diagonal)\b/.test(s) && !/\barea\b/.test(s)) {
-      const c: any = { op: 'setTile' }, q = size(s, true), name = s.match(/travertine|porcelain|bluestone|granite|limestone|sandstone/)?.[0]
+      const c: any = { op: 'setTile' }, q = size(s, true), name = s.match(/(?:silver |grey |dark |light )?(?:travertine|granite)|porcelain|bluestone|limestone|sandstone|exposed aggregate/)?.[0]
       if (q) { c.width = q[0] < 10 ? q[0] * 1000 : q[0]; c.height = q[1] < 10 ? q[1] * 1000 : q[1] }
       if (name) c.name = name[0].toUpperCase() + name.slice(1)
       const j = s.match(/(\d+(?:\.\d+)?)\s*(?:mm)?\s*(?:grout )?joints?/); if (j) c.joint = +j[1]

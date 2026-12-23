@@ -2,6 +2,7 @@
 import { bounds, difference, inPoly, offset, polyArea, type Pt, rect, regionArea, selfIntersects } from './geometry'
 import type { Spot } from './ground'
 import { type Brief, find, isLeaf, leaves, newId, type Node, parentOf, place, planHouse, ROOMS, type RoomType, type Split } from './house'
+import { guess, LOOKS, type Looks, PAVING } from './looks'
 import { type Area, ELEMENTS, type ElementType, isRect, type LayerId, poolPolygon, type PoolShape, type Project, type Subject, SUBJECTS, view } from './model'
 export type Side = 'north' | 'south' | 'east' | 'west'
 export type Command = { area?: string } & Op
@@ -27,6 +28,7 @@ export type Op =
   | { op: 'removePool' }
   | { op: 'setCoping'; width: number }
   | { op: 'setTile'; width?: number; height?: number; joint?: number; name?: string; pattern?: 'grid' | 'half' | 'third'; angle?: number; startX?: number; startY?: number }
+  | { op: 'setLook'; paving?: string; coping?: string; wall?: string; roof?: string; deck?: string; pool?: string }
   | { op: 'rotateTiles' }
   | { op: 'setLayer'; layer: LayerId; thickness: number }
   | { op: 'setFall'; mode?: 'away' | 'plane' | 'flat'; ratio?: number; towards?: Side }
@@ -53,6 +55,7 @@ export function describe(c: Command): string {
     case 'removePool': return 'Remove the pool'
     case 'setCoping': return `Coping ${c.width} mm wide`
     case 'setTile': return 'Tiles: ' + [c.name, c.width && c.height && `${c.width} x ${c.height} mm`, c.joint !== undefined && `${c.joint} mm joint`, c.pattern && { grid: 'straight grid', half: 'half bond', third: 'third bond' }[c.pattern], c.angle !== undefined && `laid at ${c.angle}°`, (c.startX !== undefined || c.startY !== undefined) && `start shifted ${c.startX ?? 0}, ${c.startY ?? 0} mm`].filter(Boolean).join(', ')
+    case 'setLook': return 'Finish: ' + Object.entries(c).flatMap(([k, v]) => { const l = k === 'paving' ? PAVING : LOOKS[k as keyof Looks]; return l && typeof v === 'string' ? [`${k} ${String((l as any)[v] ?? v).toLowerCase()}`] : [] }).join(', ')
     case 'rotateTiles': return 'Turn the tiles 90°'
     case 'setLayer': return `${c.layer[0].toUpperCase() + c.layer.slice(1)} ${c.thickness} mm thick`
     case 'setFall': return `Fall${c.ratio ? ` 1:${c.ratio}` : ''}${c.mode === 'away' ? ' away from the pool' : c.mode === 'flat' ? ' none' : c.towards ? ` towards the ${c.towards}` : ''}`
@@ -121,9 +124,12 @@ function one(p: Project, c: Command) {
       if (c.width !== undefined) t.w = need(c.width, 40, 3000, 'Tile length in mm'); if (c.height !== undefined) t.h = need(c.height, 40, 3000, 'Tile width in mm')
       if (c.width !== undefined || c.height !== undefined) { t.ox = 0; t.oy = 0 }
       if (polyArea(p.outline) / ((t.w + t.joint) * (t.h + t.joint)) > 9000) throw new Refused('That would need more than 9,000 tiles, which is too many for this version.')
-      if (c.joint !== undefined) t.joint = need(c.joint, 0, 50, 'Joint in mm'); if (c.name) { t.name = String(c.name).slice(0, 40); p.layers[0].name = t.name }
+      if (c.joint !== undefined) t.joint = need(c.joint, 0, 50, 'Joint in mm'); if (c.name) { t.name = String(c.name).slice(0, 40); p.layers[0].name = t.name; if (guess(t.name)) delete t.look }
       if (c.pattern) { if (!['grid', 'half', 'third'].includes(c.pattern)) throw new Refused('That laying pattern is not supported yet.'); t.pattern = c.pattern }
       if (c.angle !== undefined) t.angle = need(c.angle, -90, 90, 'Laying angle'); if (c.startX !== undefined) t.ox = need(c.startX, -5000, 5000, 'Start shift'); if (c.startY !== undefined) t.oy = need(c.startY, -5000, 5000, 'Start shift'); break
+    }
+    case 'setLook': {
+      for (const [k, v] of Object.entries(c)) { if (k === 'op' || k === 'area' || v === undefined) continue; const l: any = k === 'paving' ? PAVING : Object.hasOwn(LOOKS, k) ? LOOKS[k as keyof Looks] : null; if (!l || typeof v !== 'string' || !Object.hasOwn(l, v)) throw new Refused(`There is no ${k} finish called ${String(v).slice(0, 40)}.`); if (k === 'paving') { p.tile.look = v; p.tile.name = l[v]; p.layers[0].name = l[v] } else p.looks = { ...p.looks, [k]: v } } break
     }
     case 'rotateTiles': [p.tile.w, p.tile.h] = [p.tile.h, p.tile.w]; p.tile.ox = p.tile.oy = 0; break
     case 'setLayer': { const l = p.layers.find((q) => q.id === c.layer); if (!l) throw new Refused(`There is no "${c.layer}" layer.`); l.thickness = need(c.thickness, 0, 1000, `${l.name} thickness in mm`); break }

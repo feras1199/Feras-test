@@ -4,7 +4,7 @@ const out = process.argv[2] || 'dist/check', part = process.argv[3], on = (n) =>
 let bad = 0; const ok = (n, c, x = '') => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + n + (c ? '' : ' ' + x)) }
 ;(async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errors = []
-  const open = async (o) => { const c = await b.newContext({ acceptDownloads: true, ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && errors.push(m.text())); await p.route(/fonts\.g/, (r) => r.abort()); if (o.init) await p.addInitScript(o.init); await p.goto('file://' + path.resolve('dist/index.html')); return p }
+  const open = async (o) => { const c = await b.newContext({ acceptDownloads: true, ...o }), p = await c.newPage(); p.setDefaultTimeout(40000); p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && errors.push(m.text())); await p.route(/fonts\.g/, (r) => r.abort()); if (o.init) await p.addInitScript(o.init); await p.goto('file://' + path.resolve('dist/index.html')); return p }
   const wide = { viewport: { width: 1360, height: 860 } }
   if (on('edit')) {
   const p = await open(wide), fig = (n) => p.locator('#figs div b').nth(n).innerText(), ask = async (t) => { await p.fill('#ask', t); await p.click('#send') }

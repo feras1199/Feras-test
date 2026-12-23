@@ -1,6 +1,7 @@
 import { bounds, type Pt, rect } from './geometry'
 import type { Spot } from './ground'
 import type { Building } from './house'
+import type { Looks } from './looks'
 export type Status = 'assumed' | 'measured' | 'verified'
 export type Subject = 'outline' | 'pool' | 'coping' | 'tile' | 'layers' | 'levels'
 export const SUBJECTS: Record<Subject, string> = { outline: 'Paved area outline', pool: 'Pool size and position', coping: 'Coping', tile: 'Tile size and joint', layers: 'Layer thicknesses', levels: 'Levels and falls' }
@@ -24,11 +25,12 @@ export interface Project {
   areas: Area[]; spots: Spot[]; building: Building | null
   pool: { shape: PoolShape; x: number; y: number; w: number; h: number; depth?: number } | null
   coping: { width: number; unit: number }
-  tile: { name: string; w: number; h: number; joint: number; pattern: 'grid' | 'half' | 'third'; angle: number; ox: number; oy: number; kerf: number; minCut: number; turnOffcuts: boolean; breakage: number }
+  tile: { name: string; w: number; h: number; joint: number; pattern: 'grid' | 'half' | 'third'; angle: number; ox: number; oy: number; kerf: number; minCut: number; turnOffcuts: boolean; breakage: number; look?: string }
   layers: Layer[]
   levels: { finished: number; ground: number | null; mode: 'away' | 'plane' | 'flat'; ratio: number; direction: number; slab: 'flat' | 'follow'; maxScreed: number; slabUnderCoping: boolean }
   factors: { baseLoose: number; bulking: number; rain: number; clearance: number }
   items: Item[]
+  looks?: Partial<Looks> // finishes shown in 3D
   status: Record<Subject, Status>
   locks: Subject[]
   rates: Record<string, { material: number | null; labour: number | null }>
